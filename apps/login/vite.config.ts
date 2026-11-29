@@ -64,7 +64,7 @@ function serveSharedPublicAssets(): Plugin {
       server.middlewares.use((req, _res, next) => {
         const rawUrl = req.url ?? ''
         const [pathname, query = ''] = rawUrl.split('?')
-        if (pathname === '/i' || pathname.startsWith('/i/') || pathname === '/login') {
+        if (pathname === '/creator' || pathname === '/i' || pathname.startsWith('/i/') || pathname === '/login') {
           req.url = `/login/${query ? `?${query}` : ''}`
         }
         next()
@@ -80,7 +80,7 @@ function serveSharedPublicAssets(): Plugin {
           pathname.startsWith('/assets/') ||
           /\.(?:js|mjs|css|map|woff2?|png|jpe?g|webp|avif|svg|ico|json|txt)$/i.test(pathname)
 
-        if (!isStaticAsset && (pathname === '/i' || pathname.startsWith('/i/') || pathname === '/login' || pathname.startsWith('/login/'))) {
+        if (!isStaticAsset && (pathname === '/creator' || pathname === '/i' || pathname.startsWith('/i/') || pathname === '/login' || pathname.startsWith('/login/'))) {
           req.url = `/login/index.html${query ? `?${query}` : ''}`
         }
         next()

@@ -10,6 +10,7 @@ import { useI18n } from '@/lib/i18n'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 interface EmailStepProps {
+  creator?: boolean
   googleEnabled: boolean
   initialEmail?: string
   isSubmitting: boolean
@@ -20,6 +21,7 @@ interface EmailStepProps {
 }
 
 export function EmailStep({
+  creator = false,
   googleEnabled,
   initialEmail = '',
   isSubmitting,
@@ -28,7 +30,7 @@ export function EmailStep({
   onContinueWithGoogle,
   onClearError,
 }: EmailStepProps) {
-  const { t, formatError } = useI18n()
+  const { t, formatError, locale } = useI18n()
 
   const form = useForm({
     defaultValues: {
@@ -46,7 +48,7 @@ export function EmailStep({
         <h1 className="text-balance font-heading text-[2rem] leading-[1.15] font-semibold tracking-[-0.025em] text-uyi-text lg:text-[2.625rem] lg:leading-[1.1]">
           {t.signInTitle}
         </h1>
-        <p className="text-[15px] leading-[1.6] text-uyi-mute">{t.signInSubtitle}</p>
+        <p className="text-[15px] leading-[1.6] text-uyi-mute">{creator ? { en: 'Continue to the Creator Portal.', ja: 'Creator Portal にログインします。', 'zh-CN': '登录后进入 Creator Portal。' }[locale] : t.signInSubtitle}</p>
       </header>
 
       <div className="space-y-6">

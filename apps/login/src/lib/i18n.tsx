@@ -475,7 +475,7 @@ export function I18nProvider({
   React.useEffect(() => {
     document.documentElement.lang = locale
     document.documentElement.dataset.l = locale
-    document.title = MESSAGES[locale].pageTitle
+    document.title = /^\/creator\/?$/.test(window.location.pathname) ? 'Creator Portal · UYi' : MESSAGES[locale].pageTitle
   }, [locale])
 
   const value = React.useMemo<I18nContextValue>(() => {

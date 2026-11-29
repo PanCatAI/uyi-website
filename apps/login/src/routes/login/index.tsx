@@ -297,6 +297,7 @@ function LoginIndexPage() {
 
   return (
     <EmailStep
+      creator={extractStartParams(searchStr)?.client_id === 'uyi-creator-web'}
       googleEnabled={session.google}
       initialEmail={email}
       isSubmitting={requestCodeMutation.isPending}
