@@ -48,6 +48,24 @@ export function CreatorPortal() {
     } catch { setNotice(t.error) }
     finally { setConfirm(null); await info.refetch(); setPending(false) }
   }
+  async function copyCurrentKey() {
+    if (!account || pending) return
+    setPending(true); setNotice('')
+    try {
+      const response = await fetch('/api/creator/key', { method: 'GET', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'X-UYi-Copy-Key': '1' } })
+      if (!response.ok) {
+        setNotice(response.status === 409 ? t.stale : t.error)
+        await info.refetch()
+        return
+      }
+      const { secret: value } = await response.json()
+      if (typeof value !== 'string' || !value) throw new Error('missing key')
+      try { await navigator.clipboard.writeText(value); setNotice(t.copied) }
+      catch { setSecret(value); setNotice(t.failedCopy) }
+    } catch { setNotice(t.error) }
+    finally { setPending(false) }
+  }
   async function copyText(text: string) {
     try { await navigator.clipboard.writeText(text); setNotice(t.copied) }
     catch { setNotice(t.failedCopy) }
@@ -80,10 +98,10 @@ export function CreatorPortal() {
             <section className="cp-panel cp-key"><header><KeyRound size={20}/><h2>API Key</h2><span className={'cp-badge ' + (account.hasKey ? 'active' : '')}>{account.hasKey ? t.active : t.empty}</span></header>
               {secret ? <><label className="cp-hint" htmlFor="issued-secret">{t.once}</label><textarea id="issued-secret" readOnly spellCheck={false} value={secret} onFocus={e => e.target.select()}/>
                 <div className="cp-actions">{button(t.copy, () => void copyText(secret), true)}{button(t.saved, () => {setSecret(''); setNotice('')})}</div></>
-              : <><p>{account.hasKey ? t.activeHint : t.emptyHint}</p><small>{t.grant}</small>
+              : <><p>{account.hasKey ? (account.canRevealKey ? t.activeHint : t.legacyHint) : t.emptyHint}</p><small>{t.grant}</small>
                 <div className="cp-tags">{account.providers.map(p => <span key={p}>{integrations[p]?.name ?? p}</span>)}</div>
                 {confirm ? <><p role="alert">{confirm === 'replace' ? t.confirmRotate : t.confirmRevoke}</p><div className="cp-actions">{button(t.cancel, () => setConfirm(null))}{button(confirm === 'replace' ? t.rotate : t.revoke, () => void change(confirm === 'replace' ? 'POST' : 'DELETE'), true)}</div></>
-                  : <div className="cp-actions">{button(account.hasKey ? t.rotate : t.create, () => account.hasKey ? setConfirm('replace') : void change('POST'), !account.hasKey)}
+                  : <div className="cp-actions">{account.hasKey && account.canRevealKey && button(t.copyKey, () => void copyCurrentKey(), true)}{button(account.hasKey ? t.rotate : t.create, () => account.hasKey ? setConfirm('replace') : void change('POST'), !account.hasKey)}
                     {account.hasKey && button(t.revoke, () => setConfirm('revoke'))}</div>}</>}
             </section>
             <section className="cp-panel cp-quota"><header><h2>{t.balance}</h2><button className="cp-icon" aria-label={t.refresh} onClick={() => void info.refetch()}><RefreshCw size={16}/></button></header>
