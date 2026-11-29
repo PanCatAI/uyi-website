@@ -1,5 +1,5 @@
-@font-face{font-family:UYI;src:url('/event/creator-early-access/assets/noto-jp-regular-v8.woff') format('woff');font-weight:400;font-display:swap}
-@font-face{font-family:UYI;src:url('/event/creator-early-access/assets/noto-jp-bold-v8.woff') format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:UYI;src:url('/event/creator-early-access/assets/noto-jp-regular-v9.woff') format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:UYI;src:url('/event/creator-early-access/assets/noto-jp-bold-v9.woff') format('woff');font-weight:700;font-display:swap}
 :root{color-scheme:dark;--dark:#102631;--paper:#f3f2eb;--mint:#bfe3d8;--green:#386e6c;--muted:#62736e;--line:rgba(16,38,49,.17)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}

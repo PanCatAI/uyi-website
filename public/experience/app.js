@@ -25,7 +25,7 @@
   function updateDate(){byId('custom-date-row').hidden=selected('dateChoice')!=='custom';dateInput.max=dayInJapan();byId('chosen-date').textContent=validDay(selectedDay())?`利用日：${displayDay(selectedDay())}`:'日付を選んでください。';}
   function updateStudio(){
     const studio=activities().includes('studio');byId('studio-note').hidden=!studio;
-    byId('comment-help').textContent=studio?'1〜2文で構いません。Studioの操作に基づく具体的な改善案を、1つ以上含めてください。':'1〜2文で構いません。何を試し、どうなったか、気になった点を教えてください。';
+    byId('comment-help').textContent=studio?'1〜2文で構いません。Studioで試した操作・結果と、改善してほしい点を具体的に教えてください。':'1〜2文で構いません。何を試し、どうなったか、使い続けたい理由や改善してほしい点を教えてください。';
     comment.placeholder=studio?'例：小物の3D生成を試しました。生成中に待ち時間が分からなかったので、進み具合や中止ボタンがあると助かります。':'例：小物をAI空間に置いてみました。置く位置の調整が難しかったので、位置を元に戻す操作があると使いやすいです。';
   }
   function validLink(value){if(!value)return true;try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&Boolean(u.hostname)&&!u.username&&!u.password;}catch{return false;}}
