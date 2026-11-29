@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Copy, KeyRound, RefreshCw, Terminal } from 'lucide-react'
+import { ArrowUpRight, Copy, KeyRound, Terminal } from 'lucide-react'
 import { copy, curlExample, integrations, type CreatorAccount, type Provider } from '@/lib/creator'
 import { useI18n } from '@/lib/i18n'
+import { ProviderBalances } from '@/components/ProviderBalances'
 import '@/creator.css'
 
 export const Route = createFileRoute('/creator')({ component: CreatorPortal })
@@ -104,11 +105,7 @@ export function CreatorPortal() {
                   : <div className="cp-actions">{account.hasKey && account.canRevealKey && button(t.copyKey, () => void copyCurrentKey(), true)}{button(account.hasKey ? t.rotate : t.create, () => account.hasKey ? setConfirm('replace') : void change('POST'), !account.hasKey)}
                     {account.hasKey && button(t.revoke, () => setConfirm('revoke'))}</div>}</>}
             </section>
-            <section className="cp-panel cp-quota"><header><h2>{t.balance}</h2><button className="cp-icon" aria-label={t.refresh} onClick={() => void info.refetch()}><RefreshCw size={16}/></button></header>
-              <div className="cp-balance"><strong>{account.remaining.toLocaleString(locale)}</strong><span>{t.remaining}</span></div>
-              <div className="cp-meter" aria-hidden="true"><i style={{width: Math.min(100,100 * account.remaining / (account.allowance || 1)) + '%'}}/></div>
-              <dl>{[[t.used, account.consumed],[t.held, account.reserved],[t.total, account.allowance]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{Number(value).toLocaleString(locale)}</dd></div>)}</dl>
-            </section>
+            <ProviderBalances providers={account.providers.filter(p => p === 'tripo' || (p === 'meshy' && account.balances?.some(row => row.provider === p)))} balances={account.balances ?? []} refresh={() => void info.refetch()}/>
           </div>
           <section className="cp-panel cp-connect"><header><Terminal size={20}/><h2>{t.connect}</h2></header>
             <div className="cp-services">{availableGuides.map(p => <button key={p} aria-pressed={p === selected} onClick={() => { setProvider(p); setNotice('') }}>{integrations[p].name}</button>)}</div>
