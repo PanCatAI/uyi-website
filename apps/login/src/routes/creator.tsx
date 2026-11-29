@@ -105,7 +105,7 @@ export function CreatorPortal() {
                   : <div className="cp-actions">{account.hasKey && account.canRevealKey && button(t.copyKey, () => void copyCurrentKey(), true)}{button(account.hasKey ? t.rotate : t.create, () => account.hasKey ? setConfirm('replace') : void change('POST'), !account.hasKey)}
                     {account.hasKey && button(t.revoke, () => setConfirm('revoke'))}</div>}</>}
             </section>
-            <ProviderBalances providers={account.providers.filter(p => p === 'tripo' || (p === 'meshy' && account.balances?.some(row => row.provider === p)))} balances={account.balances ?? []} refresh={() => void info.refetch()}/>
+            <ProviderBalances providers={availableGuides.filter(p => account.providers.includes(p))} balances={account.balances ?? []} refresh={() => void info.refetch()}/>
           </div>
           <section className="cp-panel cp-connect"><header><Terminal size={20}/><h2>{t.connect}</h2></header>
             <div className="cp-services">{availableGuides.map(p => <button key={p} aria-pressed={p === selected} onClick={() => { setProvider(p); setNotice('') }}>{integrations[p].name}</button>)}</div>

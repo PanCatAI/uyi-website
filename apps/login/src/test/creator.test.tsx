@@ -9,7 +9,8 @@ afterEach(() => vi.unstubAllGlobals())
 it('issues a key once, switches examples, and revokes without resetting the balance', async () => {
   const user = userEvent.setup()
   const account = { keyId: 'sample', providers: ['meshy', 'tripo', 'marble'], allowance: 120,
-    balances: [{ provider:'tripo', allowance:80, consumed:10.25, reserved:4, remaining:65.75, unit:'credits' }], consumed: 24, reserved: 2, remaining: 94, hasKey: false, revision: 1, unit: 'job' }
+    balances: [{ provider:'meshy', allowance:999, consumed:0, reserved:0, remaining:999, unit:'credits' },
+      { provider:'tripo', allowance:80, consumed:10.25, reserved:4, remaining:65.75, unit:'credits' }], consumed: 24, reserved: 2, remaining: 94, hasKey: false, revision: 1, unit: 'job' }
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: RequestInit) => {
     const headers = { 'X-UYi-API-Origin': 'https://api.example' }
     if (path === '/api/creator/account') return Response.json(account, { headers })
