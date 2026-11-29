@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Copy, KeyRound, Terminal } from 'lucide-react'
-import { copy, curlExample, integrations, type CreatorAccount, type Provider } from '@/lib/creator'
+import { copy, curlExample, integrations, visibleProviders, type CreatorAccount, type Provider } from '@/lib/creator'
 import { useI18n } from '@/lib/i18n'
 import { ProviderBalances } from '@/components/ProviderBalances'
 import '@/creator.css'
@@ -28,8 +28,7 @@ export function CreatorPortal() {
   const [confirm, setConfirm] = useState<'replace' | 'revoke' | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
-  const availableGuides: Provider[] = ['tripo']
-  const selected = provider ?? availableGuides.find(p => account?.providers.includes(p)) ?? 'tripo'
+  const selected = provider ?? visibleProviders.find(p => account?.providers.includes(p)) ?? 'tripo'
   useEffect(() => {
     document.title = 'Creator Portal · UYi'
     const clear = () => setSecret('')
@@ -100,15 +99,15 @@ export function CreatorPortal() {
               {secret ? <><label className="cp-hint" htmlFor="issued-secret">{t.once}</label><textarea id="issued-secret" readOnly spellCheck={false} value={secret} onFocus={e => e.target.select()}/>
                 <div className="cp-actions">{button(t.copy, () => void copyText(secret), true)}{button(t.saved, () => {setSecret(''); setNotice('')})}</div></>
               : <><p>{account.hasKey ? (account.canRevealKey ? t.activeHint : t.legacyHint) : t.emptyHint}</p><small>{t.grant}</small>
-                <div className="cp-tags">{account.providers.filter(p => availableGuides.includes(p)).map(p => <span key={p}>{integrations[p]?.name ?? p}</span>)}</div>
+                <div className="cp-tags">{visibleProviders.filter(p => account.providers.includes(p)).map(p => <span key={p}>{integrations[p]?.name ?? p}</span>)}</div>
                 {confirm ? <><p role="alert">{confirm === 'replace' ? t.confirmRotate : t.confirmRevoke}</p><div className="cp-actions">{button(t.cancel, () => setConfirm(null))}{button(confirm === 'replace' ? t.rotate : t.revoke, () => void change(confirm === 'replace' ? 'POST' : 'DELETE'), true)}</div></>
                   : <div className="cp-actions">{account.hasKey && account.canRevealKey && button(t.copyKey, () => void copyCurrentKey(), true)}{button(account.hasKey ? t.rotate : t.create, () => account.hasKey ? setConfirm('replace') : void change('POST'), !account.hasKey)}
                     {account.hasKey && button(t.revoke, () => setConfirm('revoke'))}</div>}</>}
             </section>
-            <ProviderBalances providers={availableGuides.filter(p => account.providers.includes(p))} balances={account.balances ?? []} refresh={() => void info.refetch()}/>
+            <ProviderBalances authorized={account.providers} balances={account.balances ?? []} refresh={() => void info.refetch()}/>
           </div>
           <section className="cp-panel cp-connect"><header><Terminal size={20}/><h2>{t.connect}</h2></header>
-            <div className="cp-services">{availableGuides.map(p => <button key={p} aria-pressed={p === selected} onClick={() => { setProvider(p); setNotice('') }}>{integrations[p].name}</button>)}</div>
+            <div className="cp-services">{visibleProviders.map(p => <button key={p} aria-pressed={p === selected} onClick={() => { setProvider(p); setNotice('') }}>{integrations[p].name}</button>)}</div>
             {!account.providers.includes(selected) && <p>{t.restricted}</p>}
             <div className="cp-base"><small>Base URL</small><code>{endpoint + integrations[selected].base}</code><button className="cp-icon" aria-label={t.copy + " Base URL"} onClick={() => void copyText(endpoint + integrations[selected].base)}><Copy size={16}/></button></div>
             <div className="cp-code"><header><span>cURL</span><button aria-label={t.example} onClick={() => void copyText(curlExample(selected,endpoint))}><Copy size={15}/>{t.example}</button></header>
