@@ -9,7 +9,8 @@ afterEach(() => vi.unstubAllGlobals())
 it('issues a key once, switches examples, and revokes without resetting the balance', async () => {
   const user = userEvent.setup()
   const account = { keyId: 'sample', providers: ['meshy', 'tripo', 'marble'], allowance: 120,
-    consumed: 24, reserved: 2, remaining: 94, hasKey: false, revision: 1, unit: 'job' }
+    balances: [{ provider:'meshy', allowance:999, consumed:0, reserved:0, remaining:999, unit:'credits' },
+      { provider:'tripo', allowance:80, consumed:10.25, reserved:4, remaining:65.75, unit:'credits' }], consumed: 24, reserved: 2, remaining: 94, hasKey: false, revision: 1, unit: 'job' }
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: RequestInit) => {
     const headers = { 'X-UYi-API-Origin': 'https://api.example' }
     if (path === '/api/creator/account') return Response.json(account, { headers })
@@ -33,7 +34,9 @@ it('issues a key once, switches examples, and revokes without resetting the bala
   await user.click(screen.getByRole('button', { name: 'Revoke' }))
   await user.click(screen.getByRole('button', { name: 'Revoke' }))
   expect(await screen.findByRole('button', { name: 'Create key' })).toBeVisible()
-  expect(screen.getByText('94')).toBeVisible()
+  expect(screen.getByText('65.75')).toBeVisible()
+  expect(screen.queryByText('94')).toBeNull()
+  expect(screen.queryByText('World Labs Marble')).toBeNull()
 })
 
 it.each([true,false])('only fetches a recoverable key on click and offers manual copy, recoverable=%s',async canRevealKey=>{
@@ -51,6 +54,7 @@ it.each([true,false])('only fetches a recoverable key on click and offers manual
   render(<LoginApp queryClient={createLoginQueryClient()} router={createLoginRouter(createMemoryHistory({initialEntries:['/creator']}))}/>)
   await screen.findByRole('button',{name:'Replace key'})
   expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(screen.getByText('No credit balance has been assigned for this service.')).toBeVisible()
   if(canRevealKey){
     await user.click(screen.getByRole('button',{name:'Copy API Key'}))
     expect(await screen.findByDisplayValue('example-key')).toBeVisible()

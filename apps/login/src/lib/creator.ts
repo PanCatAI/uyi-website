@@ -1,5 +1,7 @@
 export type Provider = 'meshy' | 'tripo' | 'marble'
+export type CreditBalance = { provider: Provider; allowance: number; consumed: number; reserved: number; remaining: number; unit: 'credits' }
 export type CreatorAccount = {
+  balances?: CreditBalance[];
   keyId: string; providers: Provider[]; allowance: number; consumed: number; reserved: number;
   remaining: number; unit: 'job'; hasKey: boolean; canRevealKey: boolean; revision: number
 }
@@ -24,7 +26,7 @@ export const copy = {
     signin: 'Sign in with UYi', loginHint: 'Use your email or Google account.', logout: 'Sign out', retry: 'Try again',
     signinError: 'Your sign-in expired. Please start again.', unavailable: 'Could not load your account.',
     noGrant: 'Generation access has not been enabled for your account. Ask your UYi contact to assign services and a quota.',
-    grant: 'Authorized services', remaining: 'Jobs remaining', used: 'Used', held: 'Reserved', total: 'Total',
+    grant: 'Authorized services', remaining: 'credits available', noCredits: 'No credit balance has been assigned for this service.', used: 'Used', held: 'Reserved', total: 'Total',
     active: 'Active', copyKey: 'Copy API Key', activeHint: 'Copy your current key to use it in your tools.', legacyHint: 'To copy this older key, first replace it and update the tools that use it. You can copy the replacement here whenever you return.', empty: 'No active key', emptyHint: 'Create a key to connect your tools to your authorized services.',
     create: 'Create key', rotate: 'Replace key', revoke: 'Revoke', once: 'Your API key',
     saved: 'I’ve saved my key', cancel: 'Cancel', confirmRotate: 'Replace the current key? Tools using it will need the new key.',
@@ -40,7 +42,7 @@ export const copy = {
     signin: '登录 UYi', loginHint: '使用邮箱或 Google 账号登录。', logout: '退出登录', retry: '重试',
     signinError: '登录已过期，请重新开始。', unavailable: '暂时无法读取账号。',
     noGrant: '当前账号还未开通生成服务。请联系 UYi 管理员分配服务和额度。',
-    grant: '已授权服务', remaining: '剩余次数', used: '已使用', held: '预留中', total: '总额度',
+    grant: '已授权服务', remaining: '可用 credits', noCredits: '此服务尚未分配 credits。', used: '已使用', held: '预留中', total: '总额度',
     active: '有效', copyKey: '复制 API Key', activeHint: '复制当前密钥，即可在自己的工具中使用。', legacyHint: '这把旧密钥需要先更换一次才能复制。更换后请更新已接入的工具，以后可以随时回来复制新密钥。', empty: '尚无有效密钥', emptyHint: '创建密钥后即可从自己的创作工具调用已授权的服务。',
     create: '创建密钥', rotate: '更换密钥', revoke: '撤销', once: '你的 API Key',
     saved: '我已保存', cancel: '取消', confirmRotate: '更换当前密钥？使用旧密钥的工具需要更新。',
@@ -56,7 +58,7 @@ export const copy = {
     signin: 'UYi にログイン', loginHint: 'メールアドレスまたは Google アカウントでログイン。', logout: 'ログアウト', retry: '再試行',
     signinError: 'ログインの有効期限が切れました。もう一度お試しください。', unavailable: 'アカウントを読み込めませんでした。',
     noGrant: 'このアカウントの生成サービスは未設定です。UYi の担当者にサービスと利用枠の割り当てをご依頼ください。',
-    grant: '利用可能なサービス', remaining: '残り回数', used: '使用済み', held: '予約中', total: '利用枠',
+    grant: '利用可能なサービス', remaining: '利用可能 credits', noCredits: 'このサービスの credits はまだ割り当てられていません。', used: '使用済み', held: '予約中', total: '利用枠',
     active: '有効', copyKey: 'API キーをコピー', activeHint: '現在のキーをコピーしてツールに設定できます。', legacyHint: 'この旧形式のキーをコピーするには、一度変更して連携先を更新してください。新しいキーはここでいつでもコピーできます。', empty: '有効なキーはありません', emptyHint: 'キーを作成すると、お使いのツールから許可されたサービスに接続できます。',
     create: 'キーを作成', rotate: 'キーを変更', revoke: '無効化', once: 'あなたの API キー',
     saved: '保存しました', cancel: 'キャンセル', confirmRotate: '現在のキーを変更しますか？利用中のツールの設定を更新してください。',

@@ -58,3 +58,7 @@
   .cp-entry { flex-wrap: wrap; gap: 12px; }.cp-entry form { margin-left: 0; width: 100%; }
   .cp-services { gap: 5px; }.cp-services button { padding: 7px 10px; }
 }
+.cp-provider-balance + .cp-provider-balance { margin-top: 16px; padding-top: 16px; border-top: 1px solid #38343d; }
+.cp-provider-balance h3 { font-size: 15px; color: #dfd9e2; margin-bottom: 8px; }
+.cp-provider-balance .cp-balance strong { font-size: 32px; }
+.cp-provider-balance dl { margin-top: 10px; }
