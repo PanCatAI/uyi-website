@@ -27,7 +27,7 @@ export function CreatorPortal() {
   const [confirm, setConfirm] = useState<'replace' | 'revoke' | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
-  const availableGuides: Provider[] = ['tripo', 'marble']
+  const availableGuides: Provider[] = ['tripo']
   const selected = provider ?? availableGuides.find(p => account?.providers.includes(p)) ?? 'tripo'
   useEffect(() => {
     document.title = 'Creator Portal · UYi'
@@ -99,7 +99,7 @@ export function CreatorPortal() {
               {secret ? <><label className="cp-hint" htmlFor="issued-secret">{t.once}</label><textarea id="issued-secret" readOnly spellCheck={false} value={secret} onFocus={e => e.target.select()}/>
                 <div className="cp-actions">{button(t.copy, () => void copyText(secret), true)}{button(t.saved, () => {setSecret(''); setNotice('')})}</div></>
               : <><p>{account.hasKey ? (account.canRevealKey ? t.activeHint : t.legacyHint) : t.emptyHint}</p><small>{t.grant}</small>
-                <div className="cp-tags">{account.providers.map(p => <span key={p}>{integrations[p]?.name ?? p}</span>)}</div>
+                <div className="cp-tags">{account.providers.filter(p => availableGuides.includes(p)).map(p => <span key={p}>{integrations[p]?.name ?? p}</span>)}</div>
                 {confirm ? <><p role="alert">{confirm === 'replace' ? t.confirmRotate : t.confirmRevoke}</p><div className="cp-actions">{button(t.cancel, () => setConfirm(null))}{button(confirm === 'replace' ? t.rotate : t.revoke, () => void change(confirm === 'replace' ? 'POST' : 'DELETE'), true)}</div></>
                   : <div className="cp-actions">{account.hasKey && account.canRevealKey && button(t.copyKey, () => void copyCurrentKey(), true)}{button(account.hasKey ? t.rotate : t.create, () => account.hasKey ? setConfirm('replace') : void change('POST'), !account.hasKey)}
                     {account.hasKey && button(t.revoke, () => setConfirm('revoke'))}</div>}</>}
