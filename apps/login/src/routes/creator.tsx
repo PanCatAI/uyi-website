@@ -27,7 +27,8 @@ export function CreatorPortal() {
   const [confirm, setConfirm] = useState<'replace' | 'revoke' | null>(null)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
-  const selected = provider ?? account?.providers[0] ?? 'meshy'
+  const availableGuides: Provider[] = ['tripo', 'marble']
+  const selected = provider ?? availableGuides.find(p => account?.providers.includes(p)) ?? 'tripo'
   useEffect(() => {
     document.title = 'Creator Portal · UYi'
     const clear = () => setSecret('')
@@ -92,7 +93,7 @@ export function CreatorPortal() {
             </section>
           </div>
           <section className="cp-panel cp-connect"><header><Terminal size={20}/><h2>{t.connect}</h2></header>
-            <div className="cp-services">{(Object.keys(integrations) as Provider[]).map(p => <button key={p} aria-pressed={p === selected} onClick={() => { setProvider(p); setNotice('') }}>{integrations[p].name}</button>)}</div>
+            <div className="cp-services">{availableGuides.map(p => <button key={p} aria-pressed={p === selected} onClick={() => { setProvider(p); setNotice('') }}>{integrations[p].name}</button>)}</div>
             {!account.providers.includes(selected) && <p>{t.restricted}</p>}
             <div className="cp-base"><small>Base URL</small><code>{endpoint + integrations[selected].base}</code><button className="cp-icon" aria-label={t.copy + " Base URL"} onClick={() => void copyText(endpoint + integrations[selected].base)}><Copy size={16}/></button></div>
             <div className="cp-code"><header><span>cURL</span><button aria-label={t.example} onClick={() => void copyText(curlExample(selected,endpoint))}><Copy size={15}/>{t.example}</button></header>
