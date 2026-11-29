@@ -4,7 +4,7 @@ const access = prefix + 'access';
 const device = prefix + 'device';
 const flow = prefix + 'flow';
 const client = 'uyi-creator-web';
-const routes = { start: ['POST'], callback: ['GET'], account: ['GET'], key: ['POST', 'DELETE'], logout: ['POST'] };
+const routes = { start: ['POST'], callback: ['GET'], account: ['GET'], key: ['GET', 'POST', 'DELETE'], logout: ['POST'] };
 const headers = () => new Headers({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
 function error(code, status) {
   return Response.json({ error: code }, { status, headers: headers() });
@@ -69,14 +69,15 @@ async function handle({ request, env }) {
     return new Response(null, { status: 204, headers: h });
   }
   let body;
-  if (route === 'key') {
+  if (route === 'key' && request.method === 'GET' && request.headers.get('X-UYi-Copy-Key') !== '1' && request.headers.get('Origin') !== url.origin) return error('forbidden', 403);
+  if (route === 'key' && request.method !== 'GET') {
     if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return error('invalid_request', 415);
     const input = await request.json().catch(() => null);
     if (!input || Object.keys(input).length !== 1 || !Number.isSafeInteger(input.revision) || input.revision < 0) return error('invalid_request', 400);
     body = JSON.stringify({ revision: input.revision });
     upstreamHeaders.set('Content-Type', 'application/json');
   }
-  const result = await fetch(origin.origin + '/v1/creator/self' + (route === 'key' ? '/key' : ''), {
+  const result = await fetch(origin.origin + '/v1/creator/self' + (route === 'account' ? '' : '/' + route), {
     method: request.method, headers: upstreamHeaders, body, redirect: 'manual',
   });
   if (result.status >= 300 && result.status < 400) return error('unexpected_redirect', 502);

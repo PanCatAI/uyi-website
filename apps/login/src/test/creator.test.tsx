@@ -26,11 +26,40 @@ it('issues a key once, switches examples, and revokes without resetting the bala
   expect(await screen.findByDisplayValue('example-only')).toBeVisible()
   await user.click(screen.getByText('I’ve saved my key'))
   expect(screen.queryByDisplayValue('example-only')).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Meshy' })).toBeNull()
+  expect(screen.queryByText('Meshy')).toBeNull()
+  expect(screen.queryByText('World Labs Marble')).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Tripo' }))
   expect(screen.getByText(/curl -X POST/).textContent).toContain('/v3/generation/text-to-model')
   await user.click(screen.getByRole('button', { name: 'Revoke' }))
   await user.click(screen.getByRole('button', { name: 'Revoke' }))
   expect(await screen.findByRole('button', { name: 'Create key' })).toBeVisible()
   expect(screen.getByText('94')).toBeVisible()
+})
+
+it.each([true,false])('only fetches a recoverable key on click and offers manual copy, recoverable=%s',async canRevealKey=>{
+  const user=userEvent.setup()
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('clipboard unavailable'))
+  const info={hasKey:true,canRevealKey,providers:['tripo'],allowance:8,remaining:8,reserved:0,consumed:0,revision:3}
+  const fetcher=vi.fn(async(path:string, options:RequestInit)=>{
+    const headers={'X-UYi-API-Origin':'https://api.example'}
+    if(path==='/api/creator/account') return Response.json(info,{headers})
+    expect(path).toBe('/api/creator/key')
+    expect(options.method).toBe('GET')
+    return Response.json({secret:'example-key'},{headers})
+  })
+  vi.stubGlobal('fetch',fetcher);window.localStorage.setItem('uyi-l','en')
+  render(<LoginApp queryClient={createLoginQueryClient()} router={createLoginRouter(createMemoryHistory({initialEntries:['/creator']}))}/>)
+  await screen.findByRole('button',{name:'Replace key'})
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  if(canRevealKey){
+    await user.click(screen.getByRole('button',{name:'Copy API Key'}))
+    expect(await screen.findByDisplayValue('example-key')).toBeVisible()
+    await user.click(screen.getByText('I’ve saved my key'))
+    expect(screen.queryByDisplayValue('example-key')).toBeNull()
+  }else{
+    expect(screen.queryByRole('button',{name:'Copy API Key'})).toBeNull()
+    await user.click(screen.getByRole('button',{name:'Replace key'}))
+    await user.click(screen.getByRole('button',{name:'Cancel'}))
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  }
 })

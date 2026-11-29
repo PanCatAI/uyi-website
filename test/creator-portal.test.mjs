@@ -44,3 +44,16 @@ test('account and key endpoints enforce same-origin writes and proxy only the re
   assert.equal(result.status,201);assert.equal(result.headers.get('Cache-Control'),'no-store');
   assert.deepEqual(await result.json(),{secret:'test-only'});
 });
+
+test('reveals only on explicit authenticated copy, without caching or a key mutation',async t=>{
+  const headers={cookie:'__Host-uyi-creator-access=test-access','X-UYi-Copy-Key':'1'};
+  assert.equal((await call('key',{headers:{cookie:headers.cookie}})).status,403);
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,env.UYI_API_ORIGIN+'/v1/creator/self/key');
+    assert.equal(options.method,'GET');
+    assert.equal(options.headers.get('authorization'),'Bearer test-access');
+    return Response.json({secret:'fake-only'});
+  });
+  const r=await call('key',{headers});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await r.json(),{secret:'fake-only'});
+});
