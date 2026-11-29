@@ -1,0 +1,60 @@
+.creator-portal {
+  min-height: 100vh;
+  color: #efedeb;
+  background: #15151c;
+  font-family: "UYI Geometry", "UYI MPlus", system-ui, sans-serif;
+}
+.creator-portal :focus-visible { outline: 2px solid #f8c29e; outline-offset: 4px; }
+.cp-nav, .creator-portal main { width: min(1040px, 100% - 64px); margin-inline: auto; }
+.cp-nav { min-height: 70px; display: flex; justify-content: space-between; align-items: center; }
+.cp-nav > a { font-weight: 700; letter-spacing: .12em; font-size: 22px; }
+.cp-nav > div, .cp-actions, .cp-panel header, .cp-tags, .cp-services, .cp-code button { display: flex; align-items: center; gap: 12px; }
+.cp-nav select { color: #dad7dc; background: #212127; padding: .4rem .6rem; border-radius: 8px; }
+.creator-portal main { padding-bottom: 48px; }
+.cp-hero { overflow: hidden; isolation: isolate; position: relative; border-radius: 20px; border: 1px solid #494151; padding: clamp(28px,5vw,64px); min-height: 220px; display: flex; align-items: flex-end; margin: 10px 0 20px; background: #292239; }
+.cp-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg,#241e2e 5%,#282037e8 34%,#28203722 84%), url('/assets/img/room-1280.webp') right 52% / cover; }
+.cp-hero h1 { color: #fff3e8; font-size: clamp(42px,6.4vw,84px); font-weight: 500; line-height: 1; letter-spacing: -.055em; }
+.cp-hero p { margin: 14px 0 0; font-size: 16px; max-width: 35ch; line-height: 1.6; color: #ece2e1; }
+.cp-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+.cp-panel { padding: clamp(20px,3vw,34px); border-radius: 16px; border: 1px solid #37363f; background: #1d1d25; margin-bottom: 18px; min-width: 0; }
+.cp-panel h2 { font-size: 21px; font-weight: 500; letter-spacing: -.02em; }
+.cp-panel p { margin-block: 10px 16px; color: #c0bdc7; line-height: 1.65; }
+.cp-panel header { margin-bottom: 20px; }
+.cp-panel header > svg { color: #f1bf99; }
+.cp-panel small, .cp-hint, .cp-quota dt { font-size: 13px; color: #b9b7c1; }
+.cp-badge { margin-left: auto; border: 1px solid #57515a; border-radius: 20px; font-size: 12px; padding: 3px 10px; color: #c5c1c8; }
+.cp-badge.active { color: #d9deba; border-color: #656a4f; }
+.cp-tags, .cp-actions, .cp-services { flex-wrap: wrap; }
+.cp-tags { gap: 6px; margin-block: 6px 24px; }
+.cp-tags span { background: #35313a; padding: 4px 10px; font-size: 13px; border-radius: 6px; }
+.cp-primary, .cp-button { cursor: pointer; border-radius: 9px; padding: 9px 16px; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+.cp-primary { background: #efc9a8; color: #2c201e; font-weight: 600; }
+.cp-button { border: 1px solid #514b58; color: #e4dce5; }
+.cp-primary:hover, .cp-button:hover, .cp-services button:hover { filter: brightness(1.13); }
+.creator-portal button:disabled { opacity: .55; cursor: wait; }
+.cp-entry { display: flex; align-items: center; gap: 24px; }
+.cp-entry > svg { color: #efc9a8; }
+.cp-entry form, .cp-icon { margin-left: auto; }
+.cp-entry p { margin: 4px 0 0; }
+.cp-key textarea { display: block; width: 100%; resize: vertical; background: #15151c; color: #ffdfbe; border: 1px solid #685444; padding: 14px; border-radius: 9px; margin-block: 8px 16px; font: 14px/1.6 ui-monospace, monospace; }
+.cp-balance { display: flex; align-items: baseline; gap: 10px; }
+.cp-balance strong { font-size: 45px; font-weight: 500; line-height: 1; letter-spacing: -.055em; color: #ffe0ba; }
+.cp-balance span { color: #cfc6cd; font-size: 14px; }
+.cp-meter { background: #38343d; height: 4px; border-radius: 3px; overflow: hidden; margin: 17px 0; }
+.cp-meter i { display: block; height: 100%; background: #eab58b; }
+.cp-quota dl { display: flex; gap: 22px; }.cp-quota dd { margin-top: 3px; font-size: 17px; }
+.cp-services { gap: 6px; margin-bottom: 19px; }.cp-services button { border-radius: 7px; padding: 7px 12px; border: 1px solid #46424d; color: #bdb9c3; font-size: 14px; }
+.cp-services button[aria-pressed=true] { color: #ffe3cb; border-color: #977758; background: #3b302b; }
+.cp-base { display: flex; gap: 10px; align-items: baseline; margin-bottom: 9px; flex-wrap: wrap; }
+.cp-base code, .cp-code pre { font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.cp-code { border: 1px solid #38343d; border-radius: 10px; overflow: hidden; background: #141419; }
+.cp-code header { justify-content: space-between; padding: 9px 15px; font-size: 12px; border-bottom: 1px solid #36323c; color: #bdb5bf; margin: 0; }
+.cp-code pre { padding: 14px; overflow-x: auto; color: #f3d5b5; }
+.cp-icon, .cp-code button { cursor: pointer; padding: 5px; }
+.cp-notice { color: #edc29e; }.cp-connect .cp-hint { margin-bottom: 0; }
+@media(max-width: 650px) {
+  .cp-nav, .creator-portal main { width: calc(100% - 32px); }
+  .cp-hero { min-height: 190px; }.cp-grid { display: block; }.cp-panel { margin-bottom: 12px; }
+  .cp-entry { flex-wrap: wrap; gap: 12px; }.cp-entry form { margin-left: 0; width: 100%; }
+  .cp-services { gap: 5px; }.cp-services button { padding: 7px 10px; }
+}

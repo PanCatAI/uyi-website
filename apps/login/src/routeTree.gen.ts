@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as CreatorRouteImport } from './routes/creator'
 import { Route as IIndexRouteImport } from './routes/i/index'
 import { Route as ISplatRouteImport } from './routes/i/$'
 import { Route as ICodeRouteImport } from './routes/i/$code'
@@ -16,6 +17,11 @@ import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as LoginContinueRouteImport } from './routes/login/continue'
 import { Route as LoginInviteRouteImport } from './routes/login/invite'
 
+const CreatorRoute = CreatorRouteImport.update({
+  id: '/creator',
+  path: '/creator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IIndexRoute = IIndexRouteImport.update({
   id: '/i/',
   path: '/i/',
@@ -48,6 +54,7 @@ const LoginInviteRoute = LoginInviteRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/creator': typeof CreatorRoute
   '/i/$': typeof ISplatRoute
   '/i/$code': typeof ICodeRoute
   '/login/continue': typeof LoginContinueRoute
@@ -56,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/login/': typeof LoginIndexRoute
 }
 export interface FileRoutesByTo {
+  '/creator': typeof CreatorRoute
   '/i/$': typeof ISplatRoute
   '/i/$code': typeof ICodeRoute
   '/login/continue': typeof LoginContinueRoute
@@ -65,6 +73,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/creator': typeof CreatorRoute
   '/i/$': typeof ISplatRoute
   '/i/$code': typeof ICodeRoute
   '/login/continue': typeof LoginContinueRoute
@@ -75,6 +84,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/creator'
     | '/i/$'
     | '/i/$code'
     | '/login/continue'
@@ -83,9 +93,16 @@ export interface FileRouteTypes {
     | '/login/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/i/$' | '/i/$code' | '/login/continue' | '/login/invite' | '/i' | '/login'
+    | '/creator'
+    | '/i/$'
+    | '/i/$code'
+    | '/login/continue'
+    | '/login/invite'
+    | '/i'
+    | '/login'
   id:
     | '__root__'
+    | '/creator'
     | '/i/$'
     | '/i/$code'
     | '/login/continue'
@@ -95,6 +112,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  CreatorRoute: typeof CreatorRoute
   ISplatRoute: typeof ISplatRoute
   ICodeRoute: typeof ICodeRoute
   LoginContinueRoute: typeof LoginContinueRoute
@@ -105,6 +123,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/creator': {
+      id: '/creator'
+      path: '/creator'
+      fullPath: '/creator'
+      preLoaderRoute: typeof CreatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/i/': {
       id: '/i/'
       path: '/i'
@@ -151,6 +176,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  CreatorRoute: CreatorRoute,
   ISplatRoute: ISplatRoute,
   ICodeRoute: ICodeRoute,
   LoginContinueRoute: LoginContinueRoute,

@@ -93,7 +93,10 @@ export async function onRequest({ request, env }) {
   const upstreamHeaders = new Headers();
   for (const name of ['Cookie', 'Accept', 'Accept-Language', 'User-Agent']) {
     const value = request.headers.get(name);
-    if (value) upstreamHeaders.set(name, value);
+    if (name === 'Cookie' && value) {
+      const loginCookies = value.split(';').filter(part => !part.trim().startsWith('__Host-uyi-creator-')).join(';').trim();
+      if (loginCookies) upstreamHeaders.set(name, loginCookies);
+    } else if (value) upstreamHeaders.set(name, value);
   }
 
   let body;

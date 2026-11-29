@@ -20,6 +20,11 @@ export function CompleteStep({ redirectUrl }: CompleteStepProps) {
     navigation.redirectToApp(redirectUrl)
   }, [redirectUrl])
 
+  if (redirectUrl.startsWith(window.location.origin + '/api/creator/callback?')) {
+    return <section className="space-y-4"><h1 className="font-heading text-3xl">Creator Portal</h1>
+      <a className={cn(buttonVariants({ size: 'lg' }), 'w-full')} href={redirectUrl}>Creator Portal →</a>
+    </section>
+  }
   return (
     <section className="uyi-step-enter space-y-8">
       <header className="space-y-3">

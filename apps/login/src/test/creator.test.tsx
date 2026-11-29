@@ -1,0 +1,35 @@
+import { createMemoryHistory } from '@tanstack/react-router'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import { createLoginQueryClient, createLoginRouter, LoginApp } from '@/App'
+
+afterEach(() => vi.unstubAllGlobals())
+
+it('issues a key once, switches examples, and revokes without resetting the balance', async () => {
+  const user = userEvent.setup()
+  const account = { keyId: 'sample', providers: ['meshy', 'tripo', 'marble'], allowance: 120,
+    consumed: 24, reserved: 2, remaining: 94, hasKey: false, revision: 1, unit: 'job' }
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options: RequestInit) => {
+    const headers = { 'X-UYi-API-Origin': 'https://api.example' }
+    if (path === '/api/creator/account') return Response.json(account, { headers })
+    expect(path).toBe('/api/creator/key')
+    expect(JSON.parse(String(options.body))).toEqual({ revision: account.revision })
+    account.revision++
+    account.hasKey = options.method === 'POST'
+    return Response.json(account.hasKey ? { secret: 'example-only', account } : account, { headers })
+  }))
+  window.localStorage.setItem('uyi-l', 'en')
+  const router = createLoginRouter(createMemoryHistory({ initialEntries: ['/creator'] }))
+  render(<LoginApp queryClient={createLoginQueryClient()} router={router}/>)
+  await user.click(await screen.findByRole('button', { name: 'Create key' }))
+  expect(await screen.findByDisplayValue('example-only')).toBeVisible()
+  await user.click(screen.getByText('I’ve saved my key'))
+  expect(screen.queryByDisplayValue('example-only')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Tripo' }))
+  expect(screen.getByText(/curl -X POST/).textContent).toContain('/v3/generation/text-to-model')
+  await user.click(screen.getByRole('button', { name: 'Revoke' }))
+  await user.click(screen.getByRole('button', { name: 'Revoke' }))
+  expect(await screen.findByRole('button', { name: 'Create key' })).toBeVisible()
+  expect(screen.getByText('94')).toBeVisible()
+})
