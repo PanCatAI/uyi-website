@@ -53,7 +53,7 @@ async function handle({ request, env }) {
     }
     const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: client, device_id: readCookie(request, device),
       redirect_uri: callback, code, code_verifier: verifier });
-    const exchanged = await fetch(origin.origin + '/v1/auth/token', { method: 'POST', body, redirect: 'error' });
+    const exchanged = await fetch(origin.origin + '/v1/auth/token', { method: 'POST', body, redirect: 'manual' });
     if (!exchanged.ok) return redirect('/creator?error=login', [cookie(flow, '', 0)]);
     const { access_token: token, expires_in: ttl } = await exchanged.json();
     if (typeof token !== 'string' || !/^[A-Za-z0-9_-]+$/.test(token) || !Number.isInteger(ttl) || ttl <= 0) return error('invalid_session', 502);
@@ -63,7 +63,7 @@ async function handle({ request, env }) {
   if (!token) return error('unauthorized', 401);
   const upstreamHeaders = new Headers({ Authorization: 'Bearer ' + token, Accept: 'application/json' });
   if (route === 'logout') {
-    const result = await fetch(origin.origin + '/v1/auth/logout', { method: 'POST', headers: upstreamHeaders, redirect: 'error' });
+    const result = await fetch(origin.origin + '/v1/auth/logout', { method: 'POST', headers: upstreamHeaders, redirect: 'manual' });
     if (!result.ok && result.status !== 401) return error('logout_failed', 502);
     const h = headers(); h.append('Set-Cookie', cookie(access, '', 0)); h.append('Set-Cookie', cookie(flow, '', 0));
     return new Response(null, { status: 204, headers: h });
@@ -77,8 +77,9 @@ async function handle({ request, env }) {
     upstreamHeaders.set('Content-Type', 'application/json');
   }
   const result = await fetch(origin.origin + '/v1/creator/self' + (route === 'key' ? '/key' : ''), {
-    method: request.method, headers: upstreamHeaders, body, redirect: 'error',
+    method: request.method, headers: upstreamHeaders, body, redirect: 'manual',
   });
+  if (result.status >= 300 && result.status < 400) return error('unexpected_redirect', 502);
   const h = headers(); h.set('Content-Type', 'application/json');
   if (result.status === 401) h.append('Set-Cookie', cookie(access, '', 0));
   // Return the active environment's public API origin for SDK setup examples.
