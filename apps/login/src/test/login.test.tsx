@@ -94,7 +94,13 @@ describe('UYi login web flow', () => {
 
   it.each([
     ['en-US', 'Connecting to UYi…'],
-    ['zh-CN', 'UYi に接続しています…'],
+    ['zh-CN', '正在连接 UYi…'],
+    ['zh-Hans', '正在连接 UYi…'],
+    ['zh-Hans-SG', '正在连接 UYi…'],
+    ['zh-TW', 'Connecting to UYi…'],
+    ['zh-Hant-CN', 'Connecting to UYi…'],
+    ['ja-JP', 'UYi に接続しています…'],
+    ['fr-FR', 'Connecting to UYi…'],
   ])('uses the website language fallback in a new tab with browser language %s', async (browserLocale, title) => {
     vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(browserLocale)
     fetchMock.mockImplementation(() => new Promise<Response>(() => {}))

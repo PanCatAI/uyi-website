@@ -471,7 +471,10 @@ function loginLocale(search: string): Locale {
   } catch {
     // Fall through to the browser language.
   }
-  return /^en/i.test(navigator.language) ? 'en' : 'ja'
+  const browserLanguage = navigator.language.toLowerCase()
+  if (/^zh-(cn|hans)(-|$)/.test(browserLanguage)) return 'zh-CN'
+  if (/^ja(-|$)/.test(browserLanguage)) return 'ja'
+  return 'en'
 }
 
 export function localizedPolicyUrl(kind: 'terms' | 'privacy', locale: Locale): string {
