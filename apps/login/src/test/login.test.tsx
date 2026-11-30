@@ -7,7 +7,7 @@ import { LaunchFromAppCard } from '@/components/SessionErrorView'
 import { I18nProvider } from '@/lib/i18n'
 import { writeStoredInvite } from '@/lib/invite'
 import { navigation } from '@/lib/navigation'
-import { writeLoginSession } from '@/lib/session'
+import { patchLoginSession, writeLoginSession } from '@/lib/session'
 
 const BASE_QUERY =
   'client_id=uyi-desktop&redirect_uri=uyi%3A%2F%2Fauth%2Fcallback&state=state-1234567890abcdef&code_challenge=challenge-xyz&code_challenge_method=S256&device_id=550e8400-e29b-41d4-a716-446655440000&platform=macos'
@@ -30,6 +30,10 @@ function jsonResponse(body: unknown, status = 200) {
 
 function renderAt(initialPath: string, locale = 'en') {
   window.localStorage.setItem('uyi-l', locale)
+  if (initialPath.startsWith('/login') && locale === 'zh-CN') {
+    window.sessionStorage.setItem('uyi_login_effective_locale', locale)
+  }
+  window.history.replaceState({}, '', initialPath)
   const history = createMemoryHistory({ initialEntries: [initialPath] })
   const queryClient = createLoginQueryClient()
   const router = createLoginRouter(history)
@@ -52,6 +56,7 @@ describe('UYi login web flow', () => {
   })
 
   afterEach(() => {
+    window.history.replaceState({}, '', '/')
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -71,6 +76,72 @@ describe('UYi login web flow', () => {
     expect(main.getByRole('link', { name: terms })).toHaveAttribute('href', `${prefix}/terms`)
     expect(main.getByRole('link', { name: privacy })).toHaveAttribute('href', `${prefix}/privacy`)
     expect(main.getByText(/2026-11-27/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['zh-CN', 'zh-CN', '正在连接 UYi…'],
+    ['ja', 'ja', 'UYi に接続しています…'],
+    ['en', 'en', 'Connecting to UYi…'],
+    ['fr', 'en', 'Connecting to UYi…'],
+    ['', 'en', 'Connecting to UYi…'],
+  ])('renders the first loading screen for locale=%s and remembers %s', async (input, expected, title) => {
+    window.sessionStorage.setItem('uyi_login_effective_locale', 'ja')
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}))
+    renderAt(`/login?${BASE_QUERY}&locale=${input}`, 'en')
+    expect(await screen.findByText(title)).toBeInTheDocument()
+    expect(window.sessionStorage.getItem('uyi_login_effective_locale')).toBe(expected)
+  })
+
+  it.each([
+    ['en-US', 'Connecting to UYi…'],
+    ['zh-CN', '正在连接 UYi…'],
+    ['zh-Hans', '正在连接 UYi…'],
+    ['zh-Hans-SG', '正在连接 UYi…'],
+    ['zh-TW', 'Connecting to UYi…'],
+    ['zh-Hant-CN', 'Connecting to UYi…'],
+    ['ja-JP', 'UYi に接続しています…'],
+    ['fr-FR', 'Connecting to UYi…'],
+  ])('uses the website language fallback in a new tab with browser language %s', async (browserLocale, title) => {
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(browserLocale)
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}))
+    renderAt(`/login?${BASE_QUERY}`, '')
+    expect(await screen.findByText(title)).toBeInTheDocument()
+  })
+
+  it('keeps the app locale for the first email, resend after a parameterless reload, and continue', async () => {
+    const user = userEvent.setup()
+    const requests: unknown[] = []
+    let status = 'pending'
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      switch (String(input)) {
+        case '/api/auth/web/start':
+          return jsonResponse(START_RESPONSE)
+        case '/api/auth/web/email/request-code':
+          requests.push(JSON.parse(String(init?.body)))
+          return jsonResponse({ sent: true })
+        case '/api/auth/web/state':
+          return jsonResponse({ ...START_RESPONSE, status, email: 'locale@example.com' })
+        default:
+          throw new Error(`Unexpected fetch: ${input}`)
+      }
+    })
+    const first = renderAt(`/login?${BASE_QUERY}&locale=zh-CN`, 'ja')
+    await user.type(await screen.findByLabelText('邮箱'), 'locale@example.com')
+    await user.click(screen.getByRole('button', { name: '发送验证码' }))
+    expect(await screen.findByText('输入验证码')).toBeInTheDocument()
+    first.unmount()
+
+    patchLoginSession({ resendAvailableAt: Date.now() - 1 })
+    const refreshed = renderAt('/login', 'en')
+    await user.click(await screen.findByRole('button', { name: '重新发送' }))
+    expect(requests).toEqual(Array(2).fill({
+      csrf: START_RESPONSE.csrf, email: 'locale@example.com', locale: 'zh-CN',
+    }))
+    refreshed.unmount()
+
+    status = 'invite_required'
+    renderAt('/login/continue', 'ja')
+    expect(await screen.findByText('输入邀请码')).toBeInTheDocument()
   })
 
   it('requires a fresh confirmation when the server rejects an outdated policy version', async () => {
@@ -156,6 +227,7 @@ describe('UYi login web flow', () => {
         expect(JSON.parse(String(init?.body))).toEqual({
           csrf: 'csrf-token-1',
           email: 'alice@example.com',
+          locale: 'en',
         })
         return jsonResponse({ sent: true })
       }

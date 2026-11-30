@@ -1,13 +1,11 @@
 import * as React from 'react'
-import { localizedPolicyUrl, useI18n, type Locale } from '@/lib/i18n'
+import { localizedPolicyUrl, SUPPORTED_LOCALES, useI18n, type Locale } from '@/lib/i18n'
 
 const LOCALE_LABELS: Record<Locale, string> = {
   'zh-CN': '中',
   en: 'EN',
   ja: '日',
 }
-
-const LOCALES: readonly Locale[] = ['zh-CN', 'en', 'ja']
 
 export function LoginShell({ children }: { children: React.ReactNode }) {
   const { locale, setLocale, t } = useI18n()
@@ -19,7 +17,7 @@ export function LoginShell({ children }: { children: React.ReactNode }) {
         aria-label={t.languageLabel}
         className="absolute top-[max(1rem,env(safe-area-inset-top))] right-5 z-20 flex items-center gap-1.5 text-[13px] lg:top-7 lg:right-9"
       >
-        {LOCALES.map((lang, index) => {
+        {SUPPORTED_LOCALES.map((lang, index) => {
           const active = locale === lang
           return (
             <React.Fragment key={lang}>

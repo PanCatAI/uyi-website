@@ -39,6 +39,9 @@ function jsonResponse(body: unknown, status = 200) {
 
 function renderAt(initialPath: string, locale = 'zh-CN') {
   window.localStorage.setItem('uyi-l', locale)
+  if (initialPath.startsWith('/login') && locale === 'zh-CN') {
+    window.sessionStorage.setItem('uyi_login_effective_locale', locale)
+  }
   const history = createMemoryHistory({ initialEntries: [initialPath] })
   const queryClient = createLoginQueryClient()
   const router = createLoginRouter(history)
