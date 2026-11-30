@@ -103,3 +103,6 @@ details[open]>.detail-content{animation:detail-in .45s var(--ease)}
 .optional-heading{margin-top:44px;margin-bottom:22px}.optional-heading h3{font-size:26px;line-height:1.5}
 .bonus-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.bonus-card{padding:28px;border:1px solid var(--line);border-radius:8px;background:#fffaf3}.bonus-card h3{font-size:26px;line-height:1.6;margin:8px 0 18px}.bonus-card h3 small{display:block;font-size:14px;font-weight:400}.bonus-card>p:last-of-type{font-size:15px;line-height:1.9}.bonus-card details{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}.bonus-card summary{cursor:pointer;font-size:14px}.bonus-card .detail-content{font-size:14px;padding-top:14px}
 @media(max-width:640px){.bonus-grid{grid-template-columns:1fr}.bonus-card{padding:22px}.optional-heading h3{font-size:24px}.reward-invited{padding-inline:14px}.bonus-card h3{font-size:25px}}
+
+/* Early-access disclosure sits below the existing two-column introduction. */
+.studio-beta-note{margin:-18px 0 38px;padding:18px 22px;border:1px solid rgba(169,216,199,.28);border-radius:14px;color:#d0dad5;font-size:15px;line-height:1.9}
