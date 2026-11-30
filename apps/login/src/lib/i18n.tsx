@@ -439,6 +439,41 @@ export function detectInitialLocale(search?: string): Locale {
   return 'en'
 }
 
+const LOGIN_LOCALE_KEY = 'uyi_login_effective_locale'
+
+function enabledLocale(value: string | null): Locale | undefined {
+  return SUPPORTED_LOCALES.find(locale => locale === value)
+}
+
+function rememberLoginLocale(locale: Locale) {
+  try {
+    window.sessionStorage.setItem(LOGIN_LOCALE_KEY, locale)
+  } catch {
+    // The current page remains usable when browser storage is unavailable.
+  }
+}
+
+function loginLocale(search: string): Locale {
+  const params = new URLSearchParams(search)
+  const requested = params.get('locale')
+  if (requested !== null) return enabledLocale(requested) ?? 'en'
+  try {
+    const saved = enabledLocale(window.sessionStorage.getItem(LOGIN_LOCALE_KEY))
+    if (saved) return saved
+  } catch {
+    // Continue with the site's ordinary language selection.
+  }
+  const siteLanguage = params.get('l')
+  if (siteLanguage === 'en' || siteLanguage === 'ja') return siteLanguage
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY)
+    if (saved === 'ja' || saved === 'en') return saved
+  } catch {
+    // Fall through to the browser language.
+  }
+  return /^en/i.test(navigator.language) ? 'en' : 'ja'
+}
+
 export function localizedPolicyUrl(kind: 'terms' | 'privacy', locale: Locale): string {
   if (locale === 'zh-CN') return `/zh-CN/${kind}`
   if (locale === 'en') return `/en/${kind}`
@@ -457,11 +492,13 @@ const I18nContext = React.createContext<I18nContextValue | null>(null)
 export function I18nProvider({
   children,
   initialLocale,
+  loginSearch,
 }: {
   children: React.ReactNode
   initialLocale?: Locale
+  loginSearch?: string
 }) {
-  const [locale, setLocaleState] = React.useState<Locale>(() => initialLocale ?? detectInitialLocale())
+  const [locale, setLocaleState] = React.useState<Locale>(() => initialLocale ?? (loginSearch === undefined ? detectInitialLocale() : loginLocale(loginSearch)))
 
   const setLocale = React.useCallback((next: Locale) => {
     setLocaleState(next)
@@ -472,11 +509,13 @@ export function I18nProvider({
     }
   }, [])
 
-  React.useEffect(() => {
+  const isLogin = loginSearch !== undefined
+  React.useLayoutEffect(() => {
+    if (isLogin) rememberLoginLocale(locale)
     document.documentElement.lang = locale
     document.documentElement.dataset.l = locale
     document.title = /^\/creator\/?$/.test(window.location.pathname) ? 'Creator Portal · UYi' : MESSAGES[locale].pageTitle
-  }, [locale])
+  }, [locale, isLogin])
 
   const value = React.useMemo<I18nContextValue>(() => {
     const t = MESSAGES[locale]

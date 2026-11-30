@@ -1,3 +1,4 @@
+import type { Locale } from './i18n'
 export type RegistrationMode = 'invite_only' | 'open'
 
 export interface LoginStartParams {
@@ -123,6 +124,7 @@ export function startWebLogin(params: LoginStartParams): Promise<StartResponse> 
 }
 
 export function requestEmailCode(body: {
+  locale: Locale
   csrf: string
   email: string
 }): Promise<RequestCodeResponse> {

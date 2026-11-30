@@ -68,7 +68,7 @@ function mergeStateIntoSession(
 }
 
 function LoginIndexPage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const searchStr = location.searchStr ?? ''
@@ -194,7 +194,7 @@ function LoginIndexPage() {
     ApiError,
     { csrf: string; email: string }
   >({
-    mutationFn: requestEmailCode,
+    mutationFn: body => requestEmailCode({ ...body, locale }),
   })
 
   const verifyCodeMutation = useMutation({
