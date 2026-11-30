@@ -16,3 +16,6 @@ UYI_API_ORIGIN = "https://api.uyi.live"
 
 [env.preview.vars]
 UYI_API_ORIGIN = "https://api-staging.uyi.live"
+
+[env.preview.placement]
+region = "aws:ap-east-1"
