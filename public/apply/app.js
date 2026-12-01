@@ -7,6 +7,7 @@
   const success=document.getElementById('application-success');
   const successTitle=document.getElementById('success-title');
   const successEmail=document.getElementById('success-email');
+  const successStudioNote=document.getElementById('success-studio-note');
   const sources=new Set(['homepage','event','creator','outreach','referral','other']);
   const sourceField=form.elements.namedItem('source');
   const initialSource=new URLSearchParams(location.search).get('source');
@@ -43,7 +44,7 @@
           macEnvironment:'Macの機種・チップ・macOSをご記入ください。',
           macConfirmed:'Macを利用できる方が対象です。チェックして確認してください。',
           creativeExperience:'これまでの創作経験を選択してください。',
-          experienceDirection:'体験してみたい内容を選択してください。',
+          experienceDirection:'UYI Studioの体験希望を選択してください。',
           intent:'UYIで試してみたいことをご記入ください。',
           source:'この案内を知ったきっかけを選択してください。'
         };
@@ -78,13 +79,18 @@
     email.value=email.value.trim();
     if(!form.reportValidity())return;
 
+    const creativeExperience=fieldValue('creativeExperience');
+    const direction=fieldValue('experienceDirection');
+    const experienceDirection=direction==='studio'
+      ? (creativeExperience==='3d'?'studio_experienced':'studio_new')
+      : direction;
     const fields={
       kind:'mac_application',
       email:fieldValue('email'),
       macEnvironment:fieldValue('macEnvironment'),
       macConfirmed:form.elements.namedItem('macConfirmed').checked,
-      creativeExperience:fieldValue('creativeExperience'),
-      experienceDirection:fieldValue('experienceDirection'),
+      creativeExperience,
+      experienceDirection,
       intent:fieldValue('intent'),
       xAccount:fieldValue('xAccount'),
       source:fieldValue('source'),
@@ -122,6 +128,15 @@
       if(response.ok&&data?.success===true){
         form.hidden=true;
         successEmail.textContent='ご連絡先：'+payload.email;
+        if(successStudioNote){
+          const studioRequested=payload.experienceDirection==='studio_experienced'||payload.experienceDirection==='studio_new';
+          successStudioNote.textContent=studioRequested
+            ? 'UYI Studioの体験希望も受け付けました。参加決定後、運営からメールでインストーラーと利用手順を個別にご案内します。申込み直す必要はありません。'
+            : payload.experienceDirection==='undecided'
+              ? 'UYI Studioは、詳しい説明を聞いてからお決めいただけます。運営からのメールでご相談ください。後から希望を変更する場合も、申込み直す必要はありません。'
+              : 'UYI Studioの利用は任意です。後から試したくなった場合は、案内メールへの返信またはDiscordでお知らせください。申込み直す必要はありません。';
+          successStudioNote.hidden=false;
+        }
         success.hidden=false;
         successTitle.focus();
       }else{
@@ -140,3 +155,4 @@
     }
   });
 })();
+

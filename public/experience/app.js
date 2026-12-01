@@ -25,7 +25,7 @@
   function updateDate(){byId('custom-date-row').hidden=selected('dateChoice')!=='custom';dateInput.max=dayInJapan();byId('chosen-date').textContent=validDay(selectedDay())?`利用日：${displayDay(selectedDay())}`:'日付を選んでください。';}
   function updateStudio(){
     const studio=activities().includes('studio');byId('studio-note').hidden=!studio;
-    byId('comment-help').textContent=studio?'1〜2文で構いません。Studioで試した操作・結果と、改善してほしい点を具体的に教えてください。':'1〜2文で構いません。何を試し、どうなったか、使い続けたい理由や改善してほしい点を教えてください。';
+    byId('comment-help').textContent=studio?'1〜2文で構いません。UYI Studioで試した操作・結果と、改善してほしい点を具体的に教えてください。':'1〜2文で構いません。何を試し、どうなったか、使い続けたい理由や改善してほしい点を教えてください。';
     comment.placeholder=studio?'例：小物の3D生成を試しました。生成中に待ち時間が分からなかったので、進み具合や中止ボタンがあると助かります。':'例：小物をAI空間に置いてみました。置く位置の調整が難しかったので、位置を元に戻す操作があると使いやすいです。';
   }
   function validLink(value){if(!value)return true;try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&Boolean(u.hostname)&&!u.username&&!u.password;}catch{return false;}}
@@ -107,7 +107,7 @@
     if(!activities().length)return showError('今回行ったことを1つ以上選んでください。',byId('question-activities'));
     if(!selected('completion'))return showError('やりたかったことができたか、選んでください。');
     if(!selected('reuse'))return showError('今後も使いたいか、今の気持ちを選んでください。');
-    if(!comment.value)return showError(activities().includes('studio')?'Studioで試した操作と具体的な改善案を1つ以上お書きください。':'理由と具体的な体験を、1〜2文で教えてください。',comment);
+    if(!comment.value)return showError(activities().includes('studio')?'UYI Studioで試した操作と具体的な改善案を1つ以上お書きください。':'理由と具体的な体験を、1〜2文で教えてください。',comment);
     if(!validLink(recordLink.value))return showError('共有リンクをご確認ください。https://またはhttp://から始まる、パスワードを含まないURLをご記入ください。',recordLink);
     const payload={kind:'experience_report',email:email.value,experienceDate:selectedDay(),activities:activities(),completion:selected('completion'),reuse:selected('reuse'),comment:comment.value,recordLink:recordLink.value,website:byId('report-website').value,language:'ja',source:'experience'};
     const attempt=attemptFor('report',payload);saveDraft();setBusy(true,'report');showStatus(status,'レポートを送信しています。このままお待ちください。','sending');
@@ -137,3 +137,4 @@
   byId('copy-report-id').addEventListener('click',async()=>{const field=byId('receipt-id-copy');try{await navigator.clipboard.writeText(field.value);byId('copy-status').textContent='報告番号をコピーしました。';}catch{field.focus();field.select();byId('copy-status').textContent='報告番号を選択しました。コピーして保存してください。';}});
   submit.disabled=false;byId('send-supplement').disabled=false;
 })();
+
