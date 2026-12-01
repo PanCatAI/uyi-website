@@ -45,11 +45,12 @@
       <div class="participation-notes">
         <p><strong>SL体験用の初期利用枠（1アカウントあたり）</strong>Chat（対話）：12,000,000トークン／JEV（自律行動）：4,000,000トークン／ASR（音声認識）：入力音声60分／TTS（音声合成）：25,000文字／Realtime（リアルタイム通話）：入力・出力音声の合計180分。</p>
         <p>各利用枠は、アカウントごとにご案内するSL体験期間を通じて累計で管理し、毎週の自動リセットは行いません。具体的な開始・終了日時と付与状況は、体験開始前に個別にご案内します。体験や修正後の再確認に必要な枠が不足した場合は、運営にご相談ください。利用状況を確認し、必要に応じて追加します。</p>
-        <p>実際に利用できる時間や回数は使い方によって変わります。Realtimeの180分は入力音声と出力音声の合計で、通話の経過時間とは異なります。造物台の生成枠は、この5項目とは別にご案内します。<a href="/event/creator-early-access/#sl-quota" class="inline-link">初期利用枠の詳しいご案内</a></p>
+        <p>実際に利用できる時間や回数は使い方によって変わります。Realtimeの180分は入力音声と出力音声の合計で、通話の経過時間とは異なります。UYI Studioの生成枠は、この5項目とは別にご案内します。<a href="/event/creator-early-access/#sl-quota" class="inline-link">初期利用枠の詳しいご案内</a></p>
         <p><strong>Discord</strong>正式参加時に、公式Discordへの参加をお願いします。</p>
-        <p><strong>造物台（UYI Studio）｜Beta / Early Access</strong>開発中のベータ版（アーリーアクセス版）です。機能や使い勝手にはまだ不十分な点や不具合があり、改善を進めています。ご理解いただけますと幸いです。利用は任意で、対応する自分のモデルでも参加できます。試した場合だけ、同じ4問の最後に操作・結果・改善してほしい点を率直にお書きください。</p>
-        <p>造物台の体験用パッケージは、このサイトからはダウンロードできません。利用を希望される方へ、運営からパッケージと使い方を個別にご案内します。必要な方はDiscordの個別サポートでお知らせください。</p>
-        <p>造物台を試した内容も、通常の参加条件に沿って、体験記録と同じ4問にまとめていただけます。完成作品や別の長いアンケートは不要です。謝礼は、実際の体験と各段階の提出内容を運営が確認してから確定・送付します。希望される方とは、改善版の再テストなども一緒に進めていきたいと考えています。再テストや追加の共創は任意で、内容と条件を事前に相談します。</p>
+        <p><strong>UYI Studio｜任意の先行体験</strong>キャラクターやオブジェクトの3D制作を試せる、Mac向けのベータ版（アーリーアクセス版）です。利用は任意で、対応するご自身のモデルでも参加できます。</p>
+        <p>機能や使い勝手は改善中で、一部の画面には中国語・英語の表記が残っています。試した操作・結果と、改善してほしい点を、いつもの4問にまとめてください。うまくいかなかった体験も歓迎します。完成作品や別のアンケートは不要です。</p>
+        <p>下の項目で「体験したい」を選んだ方には、参加決定後、運営からメールでインストーラーと利用手順を個別にご案内します。このサイトからはダウンロードできません。まず説明を聞きたい方や、参加後に希望を変更したい方は、案内メールへの返信またはDiscordでお知らせください。申込み直す必要はありません。</p>
+        <p>謝礼は、通常の参加条件に沿って、実際の体験と提出内容を運営が確認してから確定・送付します。改善版の再テストや追加の共創は任意で、内容と条件を事前に相談します。</p>
         <p><strong>X</strong>フォロー・投稿は任意です。通常の体験謝礼には影響しません。条件を満たした公開投稿への追加特典があります。</p>
       </div>
     </div>
@@ -81,21 +82,20 @@
           <label for="creative-experience"><span class="field-number">03</span>これまでの創作経験 <span class="required">必須</span></label>
           <select id="creative-experience" name="creativeExperience" required>
             <option value="" disabled selected>選択してください</option>
-            <option value="3d">3D制作・3D生成の経験がある</option>
-            <option value="other">イラスト・動画など、その他の創作経験がある</option>
+            <option value="3d">AIによる3D生成の経験がある</option>
+            <option value="other">3Dモデリング・イラスト・動画など、その他の創作経験がある</option>
             <option value="none">創作経験はまだない</option>
           </select>
         </div>
 
         <div class="field">
-          <label for="experience-direction"><span class="field-number">04</span>体験してみたい内容 <span class="required">必須</span></label>
-          <p class="field-help" id="direction-help">Studioの利用は任意です。3D生成の経験がなくても、他の創作経験があれば「創作未経験」にはなりません。</p>
+          <label for="experience-direction"><span class="field-number">04</span>UYI Studioも体験してみたいですか？ <span class="required">必須</span></label>
+          <p class="field-help" id="direction-help">希望される方には、参加決定後にメールでインストーラーと利用手順をご案内します。回答は後からメールやDiscordで変更できます。</p>
           <select id="experience-direction" name="experienceDirection" aria-describedby="direction-help" required>
             <option value="" disabled selected>選択してください</option>
-            <option value="ai_space">AI空間を中心に試したい</option>
-            <option value="studio_experienced">AI空間＋UYI Studio（3D生成の経験あり）</option>
-            <option value="studio_new">AI空間＋UYI Studio（3D生成の経験なし）</option>
-            <option value="undecided">説明を聞いてから決めたい</option>
+            <option value="studio">体験したい</option>
+            <option value="undecided">まず詳しい説明を聞きたい</option>
+            <option value="ai_space">今は希望しない（AI空間を中心に体験）</option>
           </select>
         </div>
 
@@ -136,7 +136,8 @@
       <div class="success-panel" id="application-success" hidden>
         <span class="success-mark" aria-hidden="true">✓</span>
         <h2 id="success-title" tabindex="-1">入力内容を<br>受け付けました。</h2>
-        <p>運営が内容を確認し、参加方法などをメールでご案内します。修正・追加の情報も、運営が確認してから反映します。</p>
+        <p>運営が内容と対応環境を確認し、参加が決まった方へメールで利用開始の手順をご案内します。申込みだけで参加や謝礼が確定するものではありません。</p>
+        <p id="success-studio-note" hidden></p>
         <p class="success-email" id="success-email"></p>
         <a class="button" href="https://discord.gg/TMF8SECRMm" target="_blank" rel="noopener noreferrer">公式Discordを見る <span aria-hidden="true">↗</span></a>
         <p class="small-copy">申込み時点での参加は任意です。正式参加時にご参加をお願いします。</p>
@@ -148,3 +149,4 @@
   <footer class="site-footer wrap"><span>UYI · Use Your Illusion</span><a href="mailto:partnerships@uyi.live">お問い合わせ：partnerships@uyi.live</a></footer>
 </body>
 </html>
+

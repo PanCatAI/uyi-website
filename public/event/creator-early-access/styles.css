@@ -106,3 +106,6 @@ details[open]>.detail-content{animation:detail-in .45s var(--ease)}
 
 /* Early-access disclosure sits below the existing two-column introduction. */
 .studio-beta-note{margin:-18px 0 38px;padding:18px 22px;border:1px solid rgba(169,216,199,.28);border-radius:14px;color:#d0dad5;font-size:15px;line-height:1.9}
+
+
+.studio-beta-note p+p{margin-top:12px}
