@@ -77,6 +77,7 @@ async function handle({ request, env }) {
     body = JSON.stringify({ revision: input.revision });
     upstreamHeaders.set('Content-Type', 'application/json');
   }
+  const started = Date.now();
   const result = await fetch(origin.origin + '/v1/creator/self' + (route === 'account' ? '' : '/' + route), {
     method: request.method, headers: upstreamHeaders, body, redirect: 'manual',
   });
@@ -84,6 +85,7 @@ async function handle({ request, env }) {
   const h = headers(); h.set('Content-Type', 'application/json');
   if (result.status === 401) h.append('Set-Cookie', cookie(access, '', 0));
   // Return the active environment's public API origin for SDK setup examples.
+  h.set('Server-Timing', 'upstream;dur=' + (Date.now()-started));
   h.set('X-UYi-API-Origin', origin.origin);
   return new Response(result.body, { status: result.status, headers: h });
 }
