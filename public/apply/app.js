@@ -131,7 +131,7 @@
         if(successStudioNote){
           const studioRequested=payload.experienceDirection==='studio_experienced'||payload.experienceDirection==='studio_new';
           successStudioNote.textContent=studioRequested
-            ? 'UYI Studioの体験希望も受け付けました。参加決定後、運営からメールでインストーラーと利用手順を個別にご案内します。申込み直す必要はありません。'
+            ? 'UYI Studioの体験希望も受け付けました。参加決定後、Discord専用チャンネルのGoogle Driveリンクからダウンロードできます。運営がキーを開通した後、Creator PortalでコピーしてStudioに設定します。初期利用枠はTripo 1,500／Meshy 300クレジット。申込み直す必要はありません。'
             : payload.experienceDirection==='undecided'
               ? 'UYI Studioは、詳しい説明を聞いてからお決めいただけます。運営からのメールでご相談ください。後から希望を変更する場合も、申込み直す必要はありません。'
               : 'UYI Studioの利用は任意です。後から試したくなった場合は、案内メールへの返信またはDiscordでお知らせください。申込み直す必要はありません。';
