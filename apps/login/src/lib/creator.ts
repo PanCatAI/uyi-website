@@ -1,5 +1,5 @@
 export type Provider = 'meshy' | 'tripo' | 'marble'
-export type CreditBalance = { provider: Provider | 'tripo_character'; allowance: number; consumed: number; reserved: number; remaining: number; unit: 'credits' }
+export type CreditBalance = { provider: Provider; allowance: number; consumed: number; reserved: number; remaining: number; unit: 'credits' }
 export type CreatorAccount = {
   balances?: CreditBalance[];
   keyId: string; providers: Provider[]; allowance: number; consumed: number; reserved: number;
