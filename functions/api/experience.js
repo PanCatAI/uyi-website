@@ -1,9 +1,11 @@
 // Reuses the website's existing Feishu app and Base. No public read endpoint.
 // Verified raw-feedback table inside the existing Base, not a credential.
 export const DEFAULT_FEEDBACK_TABLE_ID = 'tbl1zp65LWBHx3AM';
+export const WEEKLY_QUESTIONNAIRE_VERSION = '2026-12-03-weekly-v2';
 
 const FEISHU_API = 'https://open.feishu.cn/open-apis';
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_WEEKLY_BODY_BYTES = 32 * 1024;
 const REQUEST_TIMEOUT_MS = 15000;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
@@ -15,8 +17,46 @@ const ACTIVITIES = Object.freeze({
 });
 const COMPLETION = Object.freeze({ yes: 'できた', partly: '一部できた', no: 'できなかった', blocked: '試す前に止まった' });
 const REUSE = Object.freeze({ yes: '使いたい', conditional: '条件次第で使いたい', unsure: 'まだわからない', no: '今は使わない' });
+const RETURN_REASONS = Object.freeze({
+  self: '自分で試したいこと・必要があった', reminder: '案内やリマインドを受けた',
+  retest: '運営と約束した再テストのため', other: 'その他',
+});
+const INTERVIEW_INTEREST = Object.freeze({
+  yes: '参加したい（申込み時のメールアドレスに連絡してください）',
+  details: 'まず詳しい内容を知りたい', no: '今は参加しない',
+});
+const WEEKLY_QUESTIONS = Object.freeze({
+  1: {
+    title: '第1週｜初めての体験',
+    q3: 'よい意味で驚いた点や、期待に届かなかった点はありましたか？',
+    q4: '初めて使う中で、いちばんつまずいた点や分かりにくかった点はどこでしたか？',
+    q5: '今回の体験を踏まえて、もう一度UYIを試してみたいですか？',
+  },
+  2: {
+    title: '第2週｜もう一度使ってみて',
+    q3: '初回と比べて、今回いちばん変わったことは何ですか？',
+    q4: 'UYIを改善するとしたら、最初にどこを変えたいですか？',
+    q5: '今回、もう一度UYIを開いたきっかけは何ですか？',
+  },
+  3: {
+    title: '第3週｜具体的に役立ったこと',
+    q3: 'UYIは、やりたかったことに役立ちましたか？',
+    q4: '同じようなことをするとき、これまではどんな方法を使っていましたか？',
+    q5: 'これからもUYIを使ってみたいですか？',
+  },
+  4: {
+    title: '第4週｜これまでと、これから',
+    q3: 'これまでの体験で、いちばん価値を感じたのはどの場面でしたか？',
+    q4: '今、最も優先して改善してほしい点は何ですか？',
+    q5: 'これからもUYIを使いたいですか？',
+  },
+});
 const COMMON_KEYS = ['kind', 'email', 'requestId', 'website', 'language', 'source', 'recordLink'];
 const REPORT_KEYS = new Set([...COMMON_KEYS, 'experienceDate', 'activities', 'completion', 'reuse', 'comment']);
+const WEEKLY_REPORT_KEYS = new Set([
+  ...COMMON_KEYS, 'questionnaireVersion', 'experienceWeek', 'experienceDate', 'activities',
+  'goalAndResult', 'completion', 'reflection', 'improvement', 'reuse', 'returnReasons', 'interviewInterest',
+]);
 const SUPPLEMENT_KEYS = new Set([...COMMON_KEYS, 'originalReportId', 'note']);
 const SOURCES = new Set(['experience', 'homepage', 'event', 'creator', 'outreach', 'referral', 'other']);
 let cachedToken;
@@ -29,7 +69,8 @@ function respond(body, status = 200) {
 }
 
 async function readPayload(request) {
-  if (Number(request.headers.get('Content-Length')) > MAX_BODY_BYTES) throw new Error('body_too_large');
+  const declaredSize = Number(request.headers.get('Content-Length'));
+  if (declaredSize > MAX_WEEKLY_BODY_BYTES) throw new Error('body_too_large');
   if (!request.body) throw new Error('invalid_request');
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -40,20 +81,84 @@ async function readPayload(request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY_BYTES) {
+      if (size > MAX_WEEKLY_BODY_BYTES) {
         await reader.cancel();
         throw new Error('body_too_large');
       }
       text += decoder.decode(value, { stream: true });
     }
-    return JSON.parse(text + decoder.decode());
+    let payload;
+    try { payload = JSON.parse(text + decoder.decode()); }
+    catch (error) {
+      if (size > MAX_BODY_BYTES || declaredSize > MAX_BODY_BYTES) throw new Error('body_too_large');
+      throw error;
+    }
+    const limit = isWeeklyReport(payload) ? MAX_WEEKLY_BODY_BYTES : MAX_BODY_BYTES;
+    if (size > limit || declaredSize > limit) throw new Error('body_too_large');
+    return payload;
   } finally { reader.releaseLock(); }
+}
+
+function isWeeklyReport(payload) {
+  return payload?.kind === 'experience_report' && payload.questionnaireVersion === WEEKLY_QUESTIONNAIRE_VERSION;
+}
+
+function normalizeWeeklyReport(payload) {
+  if (!Number.isInteger(payload.experienceWeek) || !Object.hasOwn(WEEKLY_QUESTIONS, payload.experienceWeek)) return false;
+  for (const key of ['goalAndResult', 'reflection', 'improvement']) {
+    if (typeof payload[key] !== 'string' || !payload[key].trim() || payload[key].trim().length > 1500) return false;
+    payload[key] = payload[key].trim();
+  }
+  if (payload.experienceWeek === 2) {
+    if (Object.hasOwn(payload, 'reuse') || !Array.isArray(payload.returnReasons) ||
+        !payload.returnReasons.length || payload.returnReasons.length > 4 ||
+        payload.returnReasons.some(value => typeof value !== 'string' || !Object.hasOwn(RETURN_REASONS, value)) ||
+        new Set(payload.returnReasons).size !== payload.returnReasons.length) return false;
+    payload.returnReasons = Object.keys(RETURN_REASONS).filter(value => payload.returnReasons.includes(value));
+  } else if (Object.hasOwn(payload, 'returnReasons') || typeof payload.reuse !== 'string' || !Object.hasOwn(REUSE, payload.reuse)) return false;
+  if (payload.interviewInterest === undefined) payload.interviewInterest = '';
+  if (typeof payload.interviewInterest !== 'string' ||
+      (payload.interviewInterest !== '' && !Object.hasOwn(INTERVIEW_INTEREST, payload.interviewInterest))) return false;
+  // Existing raw text field remains the complete, versioned source of answers.
+  // The selected week is only the participant's claim, never stage approval.
+  payload.comment = serializeWeeklyReport(payload);
+  return true;
+}
+
+function serializeWeeklyReport(payload) {
+  const questions = WEEKLY_QUESTIONS[payload.experienceWeek];
+  return JSON.stringify({
+    questionnaireVersion: payload.questionnaireVersion,
+    experienceWeek: payload.experienceWeek,
+    weekBasis: '参加者の自己申告（運営の段階確認前）',
+    weekTitle: questions.title,
+    experienceDate: payload.experienceDate,
+    language: payload.language,
+    source: payload.source,
+    activities: payload.activities.map(value => ({ value, label: ACTIVITIES[value] })),
+    answers: [
+      { number: 1, question: '今回は何をしようとして、どのように操作し、どうなりましたか？', value: payload.goalAndResult },
+      { number: 2, question: '今回、やりたかったことはできましたか？', value: payload.completion, label: COMPLETION[payload.completion] },
+      { number: 3, question: questions.q3, value: payload.reflection },
+      { number: 4, question: questions.q4, value: payload.improvement },
+      payload.experienceWeek === 2
+        ? { number: 5, question: questions.q5, values: payload.returnReasons.map(value => ({ value, label: RETURN_REASONS[value] })) }
+        : { number: 5, question: questions.q5, value: payload.reuse, label: REUSE[payload.reuse] },
+    ],
+    interviewInterest: {
+      number: 6, optional: true,
+      question: '20〜30分程度の、謝礼のある体験インタビューに参加してみたいですか？',
+      value: payload.interviewInterest,
+      label: payload.interviewInterest ? INTERVIEW_INTEREST[payload.interviewInterest] : '未回答',
+    },
+  }, null, 2);
 }
 
 function normalizePayload(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
       !['experience_report', 'experience_supplement'].includes(payload.kind)) return 'invalid_request';
-  const allowed = payload.kind === 'experience_report' ? REPORT_KEYS : SUPPLEMENT_KEYS;
+  const allowed = payload.kind === 'experience_report'
+    ? (isWeeklyReport(payload) ? WEEKLY_REPORT_KEYS : REPORT_KEYS) : SUPPLEMENT_KEYS;
   if (Object.keys(payload).some(key => !allowed.has(key)) ||
       typeof payload.requestId !== 'string' || !UUID_V4.test(payload.requestId) ||
       payload.website !== '' || (payload.language !== undefined && !['ja', 'en'].includes(payload.language))) return 'invalid_request';
@@ -83,11 +188,15 @@ function normalizePayload(payload) {
         !Array.isArray(payload.activities) || !payload.activities.length || payload.activities.length > 4 ||
         payload.activities.some(value => typeof value !== 'string' || !Object.hasOwn(ACTIVITIES, value)) ||
         new Set(payload.activities).size !== payload.activities.length ||
-        typeof payload.completion !== 'string' || !Object.hasOwn(COMPLETION, payload.completion) ||
-        typeof payload.reuse !== 'string' || !Object.hasOwn(REUSE, payload.reuse) ||
-        typeof payload.comment !== 'string' || !payload.comment.trim() || payload.comment.trim().length > 1500) return errorCode;
+        typeof payload.completion !== 'string' || !Object.hasOwn(COMPLETION, payload.completion)) return errorCode;
     payload.activities = Object.keys(ACTIVITIES).filter(value => payload.activities.includes(value));
-    payload.comment = payload.comment.trim();
+    if (isWeeklyReport(payload)) {
+      if (!normalizeWeeklyReport(payload)) return errorCode;
+    } else {
+      if (typeof payload.reuse !== 'string' || !Object.hasOwn(REUSE, payload.reuse) ||
+          typeof payload.comment !== 'string' || !payload.comment.trim() || payload.comment.trim().length > 1500) return errorCode;
+      payload.comment = payload.comment.trim();
+    }
   } else {
     if (typeof payload.originalReportId !== 'string' || !UUID_V4.test(payload.originalReportId) ||
         payload.originalReportId.toLowerCase() === payload.requestId) return errorCode;
@@ -149,6 +258,14 @@ function equals(field, value) { return { field_name: field, operator: 'is', valu
 
 async function contentHash(payload) {
   // Only normalized business content: provider matching/creation metadata can change.
+  if (isWeeklyReport(payload)) return hashContent([
+    payload.kind, payload.questionnaireVersion, payload.experienceWeek,
+    payload.email, payload.experienceDate, payload.activities, payload.goalAndResult,
+    payload.completion, payload.reflection, payload.improvement,
+    payload.experienceWeek === 2 ? payload.returnReasons : payload.reuse,
+    payload.interviewInterest, payload.recordLink, payload.language, payload.source,
+  ]);
+  // Preserve v1 hashes so pre-deployment report and supplement retries still match.
   const content = payload.kind === 'experience_report'
     ? [payload.kind, payload.email, payload.experienceDate, payload.activities, payload.completion, payload.reuse, payload.comment, payload.recordLink]
     : [payload.kind, payload.email, payload.originalReportId, payload.recordLink, payload.note];
@@ -212,7 +329,9 @@ async function reportFields(env, rawPath, payload, hash, token, signal) {
   if (payload.kind === 'experience_report') Object.assign(fields, {
     '实际体验日': payload.experienceDate,
     '本次使用': payload.activities.map(value => ACTIVITIES[value]).join('、'),
-    '完成情况': COMPLETION[payload.completion], '再用意愿': REUSE[payload.reuse], '具体反馈': payload.comment,
+    '完成情况': COMPLETION[payload.completion],
+    '再用意愿': isWeeklyReport(payload) && payload.experienceWeek === 2 ? '' : REUSE[payload.reuse],
+    '具体反馈': payload.comment,
   });
   else Object.assign(fields, { '原反馈编号': payload.originalReportId, '具体反馈': payload.note });
   // 提交时间 is a native Feishu creation-time field; the provider records it.
