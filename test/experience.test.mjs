@@ -383,3 +383,179 @@ test('a wrong-request provider search result cannot confirm an unsaved round wit
   assert.deepEqual(state.raw, [previous]);
   assert.equal(state.creates.length, 1);
 });
+
+const WEEKLY_VERSION = '2026-12-03-weekly-v2';
+const weeklyReport = (week = 1, overrides = {}) => {
+  const legacy = report();
+  delete legacy.comment;
+  delete legacy.reuse;
+  return {
+    ...legacy, questionnaireVersion: WEEKLY_VERSION, experienceWeek: week,
+    goalAndResult: '  目的の操作を試しましたが、途中で止まりました。  ',
+    reflection: '  初回と同じ箇所で止まったため、結果は変わりませんでした。  ',
+    improvement: '  どこで止まったか分かる説明がほしいです。  ',
+    ...(week === 2 ? { returnReasons: ['reminder', 'self'] } : { reuse: 'conditional' }),
+    interviewInterest: 'details', ...overrides,
+  };
+};
+
+test('weekly v2 saves all five week-specific questions, answers and optional interview interest in the existing raw text field', async t => {
+  const original = participant();
+  const state = mockFeishu(t, { participants: [original] });
+  const env = credentials();
+  const expectedQ3 = [
+    'よい意味で驚いた点や、期待に届かなかった点はありましたか？',
+    '初回と比べて、今回いちばん変わったことは何ですか？',
+    'UYIは、やりたかったことに役立ちましたか？',
+    'これまでの体験で、いちばん価値を感じたのはどの場面でしたか？',
+  ];
+  const existingFields = new Set([
+    '反馈编号', '邮箱', '请求编号', '记录链接', '内容校验', '记录类型', '处理状态',
+    '测试标记', '参与者', '实际体验日', '本次使用', '完成情况', '再用意愿', '具体反馈', '提交时间',
+  ]);
+  for (const week of [1, 2, 3, 4]) {
+    const input = weeklyReport(week, { goalAndResult: '最初の操作\n\nQ2　引用した質問と結果' });
+    await receipt(await submit(input, env), input);
+    const fields = state.raw.at(-1).fields;
+    assert.ok(Object.keys(fields).every(key => existingFields.has(key)), 'No new Feishu columns or table');
+    const text = fields.具体反馈;
+    assert.ok(text.startsWith(`第${week}週｜`));
+    assert.ok(text.includes('参加者の自己申告・運営の段階確認前'));
+    assert.ok(text.includes(input.experienceDate));
+    assert.ok(text.includes(WEEKLY_VERSION));
+    const blocks = text.split('\n\n');
+    assert.equal(blocks.length, 8);
+    assert.match(blocks[1], /^Q1　/);
+    assert.ok(blocks[1].endsWith(input.goalAndResult.trim().replaceAll('\n', '\n  ')));
+    assert.match(blocks[2], /^Q2　.*\n  一部できた \[partly\]$/);
+    assert.ok(blocks[3].startsWith(`Q3　${expectedQ3[week - 1]}\n`));
+    assert.ok(blocks[3].endsWith(input.reflection.trim()));
+    assert.ok(blocks[4].startsWith('Q4　'));
+    assert.ok(blocks[4].endsWith(input.improvement.trim()));
+    assert.ok(blocks[5].startsWith('Q5　'));
+    assert.match(blocks[6], /^任意　.*\n  まず詳しい内容を知りたい \[details\]$/);
+    assert.equal(fields.处理状态, '待核验', 'A self-reported week never approves a stage or reward');
+    if (week === 2) {
+      assert.equal(fields.再用意愿, '', 'Return reasons must never be mislabeled as future-use intention');
+      assert.ok(blocks[5].endsWith('自分で試したいこと・必要があった [self]、案内やリマインドを受けた [reminder]'));
+    } else {
+      assert.equal(fields.再用意愿, '条件次第で使いたい');
+      assert.ok(blocks[5].endsWith('条件次第で使いたい [conditional]'));
+    }
+  }
+  assert.equal(state.raw.length, 4);
+  assert.deepEqual(state.participants, [original], 'Operator, participant and reward fields remain untouched');
+});
+
+test('weekly v2 rejects missing answers, invalid weeks, wrong branch types and unknown fields before Feishu', async t => {
+  let fetched = 0;
+  t.mock.method(globalThis, 'fetch', async () => { fetched++; throw new Error('must not fetch'); });
+  const invalid = [
+    weeklyReport(0), weeklyReport(5), weeklyReport('1'), weeklyReport(1, { experienceWeek: 1.5 }),
+    weeklyReport(1, { questionnaireVersion: 'weekly-unknown' }),
+    weeklyReport(1, { questionnaireVersion: undefined }),
+    weeklyReport(1, { comment: 'A client cannot replace serialized answers' }),
+    weeklyReport(1, { returnReasons: [] }),
+    weeklyReport(2, { reuse: 'yes' }),
+    weeklyReport(2, { returnReasons: [] }),
+    weeklyReport(2, { returnReasons: 'self' }),
+    weeklyReport(2, { returnReasons: ['self', 'self'] }),
+    weeklyReport(2, { returnReasons: ['__proto__'] }),
+    weeklyReport(2, { returnReasons: ['unknown'] }),
+    weeklyReport(2, { returnReasons: [true] }),
+    weeklyReport(2, { returnReasons: undefined }),
+    weeklyReport(1, { reuse: undefined }),
+    weeklyReport(1, { reuse: ['yes'] }),
+    weeklyReport(1, { interviewInterest: null }),
+    weeklyReport(1, { interviewInterest: ['yes'] }),
+    weeklyReport(1, { interviewInterest: 'approved' }),
+    weeklyReport(1, { fields: { 处理状态: '已核验' } }),
+    { ...supplement(randomUUID()), questionnaireVersion: WEEKLY_VERSION },
+  ];
+  for (const key of ['goalAndResult', 'reflection', 'improvement']) {
+    invalid.push(weeklyReport(1, { [key]: undefined }), weeklyReport(1, { [key]: ' \n ' }),
+      weeklyReport(1, { [key]: 1 }), weeklyReport(1, { [key]: 'あ'.repeat(1501) }));
+  }
+  for (const input of invalid) {
+    const response = await submit(input);
+    assert.equal(response.status, 400, JSON.stringify(input));
+    assert.notEqual((await response.json()).success, true);
+  }
+  assert.equal(fetched, 0);
+});
+
+test('weekly v2 dedupes normalized retries and conflicts on any changed answer, version or self-reported week', async t => {
+  const state = mockFeishu(t);
+  const env = credentials();
+  const first = weeklyReport(2, { interviewInterest: undefined, returnReasons: ['other', 'self'] });
+  await receipt(await submit(first, env), first);
+  const original = clone(state.raw[0]);
+  const repeated = { ...first, email: EMAIL, activities: ['studio', 'ai_space'],
+    goalAndResult: first.goalAndResult.trim(), reflection: first.reflection.trim(),
+    improvement: first.improvement.trim(), returnReasons: ['self', 'other'], interviewInterest: '' };
+  await receipt(await submit(repeated, env), repeated);
+  const differentWeek = { ...first, experienceWeek: 1, reuse: 'no' };
+  delete differentWeek.returnReasons;
+  const changed = [
+    { ...first, goalAndResult: '別の操作と結果です。' },
+    { ...first, completion: 'yes' },
+    { ...first, reflection: '別の変化がありました。' },
+    { ...first, improvement: '別の箇所を変えたいです。' },
+    { ...first, returnReasons: ['self'] },
+    { ...first, interviewInterest: 'yes' },
+    { ...first, recordLink: 'https://example.invalid/different-record' },
+    { ...first, language: 'en' },
+    { ...first, source: 'outreach' },
+    differentWeek,
+    report({ requestId: first.requestId }),
+  ];
+  for (const input of changed) {
+    const response = await submit(input, env);
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error: 'conflict' });
+  }
+  assert.deepEqual(state.raw, [original]);
+  assert.equal(state.creates.length, 1);
+});
+
+test('weekly v2 originals accept append-only supplements while legacy reports remain compatible', async t => {
+  const state = mockFeishu(t);
+  const env = credentials();
+  const first = weeklyReport(4, { interviewInterest: 'no' });
+  await receipt(await submit(first, env), first);
+  const original = clone(state.raw[0]);
+  const addition = supplement(first.requestId);
+  await receipt(await submit(addition, env), addition);
+  await receipt(await submit(addition, env), addition);
+  assert.deepEqual(state.raw[0], original);
+  assert.equal(state.raw[1].fields.原反馈编号, first.requestId);
+  assert.equal(state.raw[1].fields.记录类型, '材料补充');
+  assert.equal(state.raw[1].fields.处理状态, '待核验');
+  const legacy = report();
+  await receipt(await submit(legacy, env), legacy);
+  await receipt(await submit(legacy, env), legacy);
+  assert.equal(state.raw.length, 3);
+  assert.equal(state.raw[2].fields.具体反馈, legacy.comment);
+});
+
+test('weekly v2 supports three maximum-length Japanese answers and retains bounded body limits without a minimum answer length', async t => {
+  const state = mockFeishu(t);
+  const env = credentials();
+  const input = weeklyReport(3, {
+    goalAndResult: 'あ'.repeat(1500), reflection: 'い'.repeat(1500), improvement: 'う'.repeat(1500),
+    recordLink: `https://example.invalid/${'界'.repeat(1000)}`, interviewInterest: '',
+  });
+  assert.ok(new TextEncoder().encode(JSON.stringify(input)).byteLength > 16 * 1024);
+  await receipt(await submit(input, env), input);
+  const text = state.raw[0].fields.具体反馈;
+  for (const answer of [input.goalAndResult, input.reflection, input.improvement]) assert.ok(text.includes(answer));
+  assert.match(text, /任意　[^\n]+\n  未回答/);
+  const minimal = weeklyReport(1, { goalAndResult: 'あ', reflection: 'い', improvement: 'う',
+    interviewInterest: undefined, completion: 'blocked', activities: ['setup'], reuse: 'no' });
+  await receipt(await submit(minimal, env), minimal);
+  assert.equal(state.raw[1].fields.处理状态, '待核验', 'Content sufficiency remains an operator decision');
+  assert.equal((await submit(weeklyReport(1, { goalAndResult: 'あ'.repeat(12000) }), env)).status, 413);
+  assert.equal((await submit(report({ comment: 'x'.repeat(17000) }), env)).status, 413,
+    'Legacy reports retain the original 16KiB cap');
+  assert.equal(state.raw.length, 2);
+});

@@ -31,7 +31,7 @@ After owner review and deployment, verify a marked test email on the configured 
 
 ### Append-only experience feedback (`/experience/`)
 
-The homepage's `先行案内` remains email-only interest registration, not product registration. `/experience/` submits four short experience answers or an optional later evidence supplement to `POST /api/experience`; no Creator account, feedback invitation token, database or public history endpoint is added. Both application and feedback continue to use the same existing Feishu file as the only operations ledger.
+The homepage's `先行案内` remains email-only interest registration, not product registration. `/experience/` submits the week-specific questionnaire (five answers, including three free-text responses, plus optional interview interest) or an optional later evidence supplement to `POST /api/experience`; no Creator account, feedback invitation token, database or public history endpoint is added. Both application and feedback continue to use the same existing Feishu file as the only operations ledger.
 
 The feedback API reuses the four existing `FEISHU_*` runtime settings. `FEISHU_TABLE_ID` remains the participant master; raw reports append to same-file table `tbl1zp65LWBHx3AM` (`体验反馈（自动记录）`), overridable with `FEISHU_FEEDBACK_TABLE_ID`. The raw table needs text fields `反馈编号`, `邮箱`, `实际体验日`, `本次使用`, `完成情况`, `再用意愿`, `具体反馈`, `记录链接`, `记录类型`, `原反馈编号`, `请求编号`, `内容校验`, `处理状态`, `测试标记`; `提交时间` is a native creation-time field, never supplied by the API. `参与者` must be a native linked-record field targeting the existing participant master; its API value is an array of master `record_id`s. Verify this relation and the app's raw-table search/create access before releasing; signup access does not establish these permissions.
 
@@ -122,3 +122,13 @@ Pages runtime configuration on project `uyi-space`:
 
 Tests: `npm test` runs both the Pages Function unit tests (`test/*.test.mjs`, including `test/auth-proxy.test.mjs`) and the `apps/login` Vitest + Testing Library suite (`apps/login/src/test/login.test.tsx`).
 
+
+### Weekly feedback v2 (2026-12-03)
+
+The active form sends `questionnaireVersion: "2026-12-03-weekly-v2"` and self-reported `experienceWeek` (integer 1–4). The operator tells each participant which personal week applies and reconciles actual experience dates; selecting a week is not an admission or reward decision. The browser does not guess weeks from the submission date.
+
+Q1 `goalAndResult`, Q3 `reflection`, and Q4 `improvement` are trimmed non-empty strings, each at most 1500 UTF-16 code units. There is no minimum length or positive-rating rule; staff may request missing specifics before stage review. Q2 keeps `completion`. Q5 is `returnReasons` (non-empty distinct array of self/reminder/retest/other) for week 2; `reuse` must be omitted there. For weeks 1/3/4, Q5 keeps the future-intent enum and `returnReasons` must be omitted. Optional `interviewInterest` is yes/details/no, omitted or empty for no answer.
+
+All labels, answers, questionnaire version, self-reported week, and interview interest are written once into the existing `具体反馈` text field: a week heading, Q1–Q5 and optional interview question with indented answers, then questionnaire metadata. Selected options include their stable codes. Free-text answers retain line breaks. Week-2 intent stays blank in `再用意愿`; its return reasons remain in the raw answers. No fields/tables/provider permissions are added and master/review/reward fields remain untouched. Body limits are 32 KiB for v2 and 16 KiB for v1; invalid/unknown versions are rejected. Legacy reports without version and all append-only supplement behavior remain compatible, with the original v1 hash unchanged. V2 idempotency includes all normalized answers, version, week and optional interest.
+
+Browser drafts use a new session key, retain an independent visible copy of legacy drafts, and keep week-specific Q3–Q5 drafts separately so changed question labels cannot silently reuse answers. Confirmed report submission removes submitted drafts from the active saved report. Receipts show all five submitted answers and optional interest without revealing participant matches. Any previously agreed participant conditions remain valid; no completed stage is regraded under the expanded questionnaire.
