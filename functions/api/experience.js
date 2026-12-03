@@ -127,31 +127,26 @@ function normalizeWeeklyReport(payload) {
 
 function serializeWeeklyReport(payload) {
   const questions = WEEKLY_QUESTIONS[payload.experienceWeek];
-  return JSON.stringify({
-    questionnaireVersion: payload.questionnaireVersion,
-    experienceWeek: payload.experienceWeek,
-    weekBasis: '参加者の自己申告（運営の段階確認前）',
-    weekTitle: questions.title,
-    experienceDate: payload.experienceDate,
-    language: payload.language,
-    source: payload.source,
-    activities: payload.activities.map(value => ({ value, label: ACTIVITIES[value] })),
-    answers: [
-      { number: 1, question: '今回は何をしようとして、どのように操作し、どうなりましたか？', value: payload.goalAndResult },
-      { number: 2, question: '今回、やりたかったことはできましたか？', value: payload.completion, label: COMPLETION[payload.completion] },
-      { number: 3, question: questions.q3, value: payload.reflection },
-      { number: 4, question: questions.q4, value: payload.improvement },
-      payload.experienceWeek === 2
-        ? { number: 5, question: questions.q5, values: payload.returnReasons.map(value => ({ value, label: RETURN_REASONS[value] })) }
-        : { number: 5, question: questions.q5, value: payload.reuse, label: REUSE[payload.reuse] },
-    ],
-    interviewInterest: {
-      number: 6, optional: true,
-      question: '20〜30分程度の、謝礼のある体験インタビューに参加してみたいですか？',
-      value: payload.interviewInterest,
-      label: payload.interviewInterest ? INTERVIEW_INTEREST[payload.interviewInterest] : '未回答',
-    },
-  }, null, 2);
+  const choice = (labels, value) => `${labels[value]} [${value}]`;
+  const activityLabels = payload.activities.map(value => choice(ACTIVITIES, value)).join('、');
+  const finalAnswer = payload.experienceWeek === 2
+    ? payload.returnReasons.map(value => choice(RETURN_REASONS, value)).join('、')
+    : choice(REUSE, payload.reuse);
+  const answers = [
+    ['Q1', '今回は何をしようとして、どのように操作し、どうなりましたか？', payload.goalAndResult],
+    ['Q2', '今回、やりたかったことはできましたか？', choice(COMPLETION, payload.completion)],
+    ['Q3', questions.q3, payload.reflection],
+    ['Q4', questions.q4, payload.improvement],
+    ['Q5', questions.q5, finalAnswer],
+    ['任意', '20〜30分程度の、謝礼のある体験インタビューに参加してみたいですか？',
+      payload.interviewInterest ? choice(INTERVIEW_INTEREST, payload.interviewInterest) : '未回答'],
+  ];
+  return [
+    `${questions.title}（参加者の自己申告・運営の段階確認前）`,
+    ...answers.map(([number, question, answer]) =>
+      `${number}　${question}\n  ${answer.replaceAll('\n', '\n  ')}`),
+    `実際の体験日：${payload.experienceDate}\n試した内容：${activityLabels}\n言語：${payload.language}　流入元：${payload.source}\n質問票：${payload.questionnaireVersion}`,
+  ].join('\n\n');
 }
 
 function normalizePayload(payload) {

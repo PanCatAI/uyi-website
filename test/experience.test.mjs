@@ -414,39 +414,33 @@ test('weekly v2 saves all five week-specific questions, answers and optional int
     '测试标记', '参与者', '实际体验日', '本次使用', '完成情况', '再用意愿', '具体反馈', '提交时间',
   ]);
   for (const week of [1, 2, 3, 4]) {
-    const input = weeklyReport(week);
+    const input = weeklyReport(week, { goalAndResult: '最初の操作\n\nQ2　引用した質問と結果' });
     await receipt(await submit(input, env), input);
     const fields = state.raw.at(-1).fields;
     assert.ok(Object.keys(fields).every(key => existingFields.has(key)), 'No new Feishu columns or table');
-    const document = JSON.parse(fields.具体反馈);
-    assert.equal(document.questionnaireVersion, WEEKLY_VERSION);
-    assert.equal(document.experienceWeek, week);
-    assert.equal(document.weekBasis, '参加者の自己申告（運営の段階確認前）');
-    assert.equal(document.experienceDate, input.experienceDate);
-    assert.deepEqual(document.answers.map(answer => answer.number), [1, 2, 3, 4, 5]);
-    assert.equal(document.answers[0].value, input.goalAndResult.trim());
-    assert.equal(document.answers[1].value, input.completion);
-    assert.equal(document.answers[1].label, '一部できた');
-    assert.equal(document.answers[2].question, expectedQ3[week - 1]);
-    assert.equal(document.answers[2].value, input.reflection.trim());
-    assert.equal(document.answers[3].value, input.improvement.trim());
-    assert.ok(document.answers[3].question);
-    assert.ok(document.answers[4].question);
-    assert.equal(document.interviewInterest.optional, true);
-    assert.equal(document.interviewInterest.value, 'details');
-    assert.equal(document.interviewInterest.label, 'まず詳しい内容を知りたい');
+    const text = fields.具体反馈;
+    assert.ok(text.startsWith(`第${week}週｜`));
+    assert.ok(text.includes('参加者の自己申告・運営の段階確認前'));
+    assert.ok(text.includes(input.experienceDate));
+    assert.ok(text.includes(WEEKLY_VERSION));
+    const blocks = text.split('\n\n');
+    assert.equal(blocks.length, 8);
+    assert.match(blocks[1], /^Q1　/);
+    assert.ok(blocks[1].endsWith(input.goalAndResult.trim().replaceAll('\n', '\n  ')));
+    assert.match(blocks[2], /^Q2　.*\n  一部できた \[partly\]$/);
+    assert.ok(blocks[3].startsWith(`Q3　${expectedQ3[week - 1]}\n`));
+    assert.ok(blocks[3].endsWith(input.reflection.trim()));
+    assert.ok(blocks[4].startsWith('Q4　'));
+    assert.ok(blocks[4].endsWith(input.improvement.trim()));
+    assert.ok(blocks[5].startsWith('Q5　'));
+    assert.match(blocks[6], /^任意　.*\n  まず詳しい内容を知りたい \[details\]$/);
     assert.equal(fields.处理状态, '待核验', 'A self-reported week never approves a stage or reward');
     if (week === 2) {
       assert.equal(fields.再用意愿, '', 'Return reasons must never be mislabeled as future-use intention');
-      assert.deepEqual(document.answers[4].values, [
-        { value: 'self', label: '自分で試したいこと・必要があった' },
-        { value: 'reminder', label: '案内やリマインドを受けた' },
-      ]);
-      assert.equal(Object.hasOwn(document.answers[4], 'value'), false);
+      assert.ok(blocks[5].endsWith('自分で試したいこと・必要があった [self]、案内やリマインドを受けた [reminder]'));
     } else {
       assert.equal(fields.再用意愿, '条件次第で使いたい');
-      assert.equal(document.answers[4].value, input.reuse);
-      assert.equal(Object.hasOwn(document.answers[4], 'values'), false);
+      assert.ok(blocks[5].endsWith('条件次第で使いたい [conditional]'));
     }
   }
   assert.equal(state.raw.length, 4);
@@ -553,10 +547,9 @@ test('weekly v2 supports three maximum-length Japanese answers and retains bound
   });
   assert.ok(new TextEncoder().encode(JSON.stringify(input)).byteLength > 16 * 1024);
   await receipt(await submit(input, env), input);
-  const document = JSON.parse(state.raw[0].fields.具体反馈);
-  assert.equal(document.answers[0].value.length, 1500);
-  assert.equal(document.interviewInterest.value, '');
-  assert.equal(document.interviewInterest.label, '未回答');
+  const text = state.raw[0].fields.具体反馈;
+  for (const answer of [input.goalAndResult, input.reflection, input.improvement]) assert.ok(text.includes(answer));
+  assert.match(text, /任意　[^\n]+\n  未回答/);
   const minimal = weeklyReport(1, { goalAndResult: 'あ', reflection: 'い', improvement: 'う',
     interviewInterest: undefined, completion: 'blocked', activities: ['setup'], reuse: 'no' });
   await receipt(await submit(minimal, env), minimal);
