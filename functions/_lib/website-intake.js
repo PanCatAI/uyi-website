@@ -15,7 +15,7 @@ export async function storeIntake(env, input, signal) {
     throw new Error('intake_configuration');
   }
   const response = await fetch(new URL('/v1/website/signups/intake', origin), {
-    method: 'POST', redirect: 'error', signal,
+    method: 'POST', redirect: 'manual', signal,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.UYI_WEBSITE_INTAKE_TOKEN },
     body: JSON.stringify(input),
   });
