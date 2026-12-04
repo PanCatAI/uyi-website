@@ -25,4 +25,6 @@ export async function storeIntake(env, input, signal) {
     if (response.status === 409) error.publicStatus = 409;
     throw error;
   }
+  const receipt = await response.json();
+  if (receipt?.requestId !== input.requestId) throw new Error('intake_receipt_mismatch');
 }

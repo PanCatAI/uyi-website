@@ -12,7 +12,9 @@ compatibility_date = "2026-10-01"
 # With wrangler.toml present, Pages reads plain variables from this file only;
 # the dashboard keeps secrets (UYI_WEB_PROXY_SECRET).
 [vars]
+UYI_WEBSITE_INTAKE_MODE = "database"
 UYI_API_ORIGIN = "https://api.uyi.live"
 
 [env.preview.vars]
+UYI_WEBSITE_INTAKE_MODE = "database"
 UYI_API_ORIGIN = "https://api-staging.uyi.live"

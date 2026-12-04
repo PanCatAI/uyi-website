@@ -58,3 +58,11 @@ test('backend conflict or outage cannot succeed or trigger a provider fallback',
     fetch.mock.restore();
   }
 });
+
+test('a missing or mismatched durable receipt cannot confirm signup', async t => {
+  for (const data of [{}, { requestId: 'another-request' }]) {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(data));
+    assert.equal((await submit(subscribe, '/api/subscribe', {})).status, 503);
+    fetch.mock.restore();
+  }
+});
