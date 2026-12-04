@@ -1,3 +1,4 @@
+import { signupInput, storeIntake } from '../_lib/website-intake.js';
 import { saveApplicationIntake } from './experience.js';
 
 // Runtime credentials are configured as Cloudflare Pages secrets.
@@ -284,14 +285,16 @@ export async function onRequest({ request, env }) {
     return respond({ error: 'invalid_email' }, 400);
   }
   if (payload.kind === 'mac_application' && !normalizeApplication(payload)) return respond({ error: 'invalid_application' }, 400);
-  if (!['FEISHU_APP_ID', 'FEISHU_APP_SECRET', 'FEISHU_APP_TOKEN', 'FEISHU_TABLE_ID'].every(key =>
-    typeof env[key] === 'string' && env[key].trim().length > 0)) {
+  const backendIntake = env.UYI_WEBSITE_INTAKE_MODE === 'database';
+  if (!backendIntake && (!['FEISHU_APP_ID', 'FEISHU_APP_SECRET', 'FEISHU_APP_TOKEN', 'FEISHU_TABLE_ID'].every(key =>
+    typeof env[key] === 'string' && env[key].trim().length > 0))) {
     return respond({ error: 'unavailable' }, 503);
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    if (payload.kind === 'mac_application') await saveApplication(env, payload, controller.signal);
+    if (backendIntake) await storeIntake(env, signupInput(payload), controller.signal);
+    else if (payload.kind === 'mac_application') await saveApplication(env, payload, controller.signal);
     else await saveSubscription(env, payload, controller.signal);
     return respond({ success: true });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { storeIntake } from '../_lib/website-intake.js';
 // Reuses the website's existing Feishu app and Base. No public read endpoint.
 // Verified raw-feedback table inside the existing Base, not a credential.
 export const DEFAULT_FEEDBACK_TABLE_ID = 'tbl1zp65LWBHx3AM';
@@ -403,12 +404,16 @@ export async function onRequest({ request, env }) {
   const invalid = normalizePayload(payload);
   if (invalid) return respond({ error: invalid }, 400);
   const tableId = env.FEISHU_FEEDBACK_TABLE_ID ?? DEFAULT_FEEDBACK_TABLE_ID;
-  if (!['FEISHU_APP_ID', 'FEISHU_APP_SECRET', 'FEISHU_APP_TOKEN', 'FEISHU_TABLE_ID'].every(key => typeof env[key] === 'string' && env[key].trim()) ||
-      typeof tableId !== 'string' || !/^tbl[a-zA-Z0-9]+$/.test(tableId) || tableId === env.FEISHU_TABLE_ID) return respond({ error: 'unavailable' }, 503);
+  const backendIntake = env.UYI_WEBSITE_INTAKE_MODE === 'database';
+  if (!backendIntake && (!['FEISHU_APP_ID', 'FEISHU_APP_SECRET', 'FEISHU_APP_TOKEN', 'FEISHU_TABLE_ID'].every(key => typeof env[key] === 'string' && env[key].trim()) ||
+      typeof tableId !== 'string' || !/^tbl[a-zA-Z0-9]+$/.test(tableId) || tableId === env.FEISHU_TABLE_ID)) return respond({ error: 'unavailable' }, 503);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    await saveReport(env, tableId, payload, controller.signal);
+    if (backendIntake) {
+      const { website, ...input } = payload;
+      await storeIntake(env, input, controller.signal);
+    } else await saveReport(env, tableId, payload, controller.signal);
     return respond({ success: true, reportId: payload.requestId, status: 'received', evidenceStatus: payload.recordLink ? 'present' : 'missing', kind: payload.kind });
   } catch (error) {
     if (INVALID_TOKEN_CODES.has(error.code)) cachedToken = undefined;
