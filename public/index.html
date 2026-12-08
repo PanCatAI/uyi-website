@@ -379,6 +379,9 @@ nav.community.inside{border-top:1px solid var(--line);padding-top:16px;margin:16
 .release-tag{display:inline-flex;align-items:center;gap:9px;border:1px solid #f6d8b58c;background:linear-gradient(110deg,#261c28ed,#261e38e8);border-radius:6px;padding:7px 11px;min-height:32px;line-height:1;color:#fff1db;text-decoration:none;vertical-align:middle}
 .release-tag[hidden]{display:none}
 .stable-download{pointer-events:auto;margin:0 0 11px}
+.release-checksum{pointer-events:auto;max-width:100%;margin:0 0 12px;font-size:12px}
+.release-checksum code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:text}
+.release-checksum button{margin-inline-start:.5em;color:inherit;background:none;border:1px solid currentColor;border-radius:4px;padding:2px 6px;cursor:pointer}
 button.release-tag{pointer-events:auto;cursor:pointer;margin:0 0 11px}
 button.release-tag:hover,button.release-tag:focus-visible{border-color:#ffe3b8;background:#3e2c3f}
 .release-light{width:6px;height:6px;border-radius:50%;background:#ffe2ac;box-shadow:0 0 9px #edc595a8;animation:release-glow 3.8s ease-in-out infinite}
@@ -1818,7 +1821,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReactio
 })();
 </script>
 <script type="module">
-import { loadStableRelease } from '/stable-release.js';
+import { checksumCopyLabels, loadStableRelease } from '/stable-release.js';
 const release = await loadStableRelease();
 if (release) {
   for (const link of document.querySelectorAll('.stable-download')) {
@@ -1826,6 +1829,34 @@ if (release) {
     link.querySelector('[data-release-label]').textContent = release.label;
     link.previousElementSibling.hidden = true;
     link.hidden = false;
+    if (release.sha256) {
+      const row = document.createElement('div');
+      row.className = 'release-checksum';
+      const hash = document.createElement('code');
+      hash.textContent = release.sha256;
+      const button = document.createElement('button');
+      button.type = 'button';
+      const status = document.createElement('span');
+      status.setAttribute('role', 'status');
+      const root = document.documentElement;
+      const labels = () => checksumCopyLabels[root.lang] ?? checksumCopyLabels.en;
+      const localize = () => {
+        button.textContent = labels().copy;
+        status.textContent = '';
+      };
+      localize();
+      new MutationObserver(localize).observe(root, { attributeFilter: ['lang'] });
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(release.sha256);
+          status.textContent = ' ' + labels().copied;
+        } catch {
+          status.textContent = ' ' + labels().failed;
+        }
+      });
+      row.append('SHA-256 ', hash, button, status);
+      link.after(row);
+    }
   }
 }
 </script>
