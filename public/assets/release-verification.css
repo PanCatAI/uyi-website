@@ -1,0 +1,87 @@
+.release-verification {
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  color: #f0e2d7;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.release-verification summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #251a2bea;
+  cursor: pointer;
+  list-style: none;
+}
+.release-verification summary::-webkit-details-marker { display: none; }
+.release-verification summary::before {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: solid #eac98f;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+  margin-right: 2px;
+}
+.release-verification summary::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg) translateY(-2px);
+  margin-left: 2px;
+}
+.release-verification[open] summary::after { transform: rotate(225deg) translateY(-1px); }
+.release-verification summary:hover { background: #38283e; }
+.release-verification__hint { color: #d6becd; }
+.release-verification__hint::before { content: '·'; margin-right: 7px; }
+.release-verification__panel {
+  box-sizing: border-box;
+  margin-top: 5px;
+  width: 340px;
+  max-width: 100%;
+  border: 1px solid #eed0b137;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #241b2df7;
+}
+.release-verification__panel:empty { display: none; }
+.release-verification__panel code {
+  display: block;
+  margin: 3px 0 7px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  background: #100b19a6;
+  color: #fff2dc;
+  font: 12px/1.5 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.release-verification__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.release-verification__actions button,
+.release-verification__actions a {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+}
+.release-verification__actions button {
+  background: #eed0b11a;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  padding: 0 9px;
+  cursor: pointer;
+}
+.release-verification__panel a { color: #f4d7ad; text-decoration: underline; text-underline-offset: 3px; }
+.release-verification__scan:not(:empty) + div { margin-top: 8px; }

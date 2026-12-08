@@ -42,7 +42,7 @@ export async function loadStableScanReport(release) {
 }
 
 export const verificationLabels = {
-  'zh-CN': { notarized: 'Apple 已公证', scan: '发布前病毒扫描 · 0 检出', report: '查看报告', file: '校验文件', copy: '复制', copied: '已复制', failed: '复制失败，请手动复制' },
-  en: { notarized: 'Apple notarized', scan: 'Pre-release malware scan · 0 detections', report: 'View report', file: 'Checksum file', copy: 'Copy', copied: 'Copied', failed: 'Copy failed. Please copy manually.' },
-  ja: { notarized: 'Apple 公証済み', scan: '公開前ウイルススキャン · 検出 0 件', report: 'レポートを見る', file: 'チェックサムファイル', copy: 'コピー', copied: 'コピー済み', failed: 'コピーできませんでした。手動でコピーしてください。' },
+  'zh-CN': { notarized: 'Apple 已公证', details: '验证详情', scan: '发布前病毒扫描 · 0 检出', report: '查看报告', file: '校验文件', copy: '复制', copied: '已复制', failed: '复制失败，请手动复制' },
+  en: { notarized: 'Apple notarized', details: 'Verify download', scan: 'Pre-release malware scan · 0 detections', report: 'View report', file: 'Checksum file', copy: 'Copy', copied: 'Copied', failed: 'Copy failed. Please copy manually.' },
+  ja: { notarized: 'Apple 公証済み', details: '検証情報', scan: '公開前ウイルススキャン · 検出 0 件', report: 'レポートを見る', file: 'チェックサムファイル', copy: 'コピー', copied: 'コピー済み', failed: 'コピーできませんでした。手動でコピーしてください。' },
 }

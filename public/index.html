@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja" data-l="ja">
 <head>
+<link rel="stylesheet" href="/assets/release-verification.css">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -378,13 +379,10 @@ nav.community.inside{border-top:1px solid var(--line);padding-top:16px;margin:16
 /* The preview is playable now. The release light refers to the Mac app. */
 .release-tag{display:inline-flex;align-items:center;gap:9px;border:1px solid #f6d8b58c;background:linear-gradient(110deg,#261c28ed,#261e38e8);border-radius:6px;padding:7px 11px;min-height:32px;line-height:1;color:#fff1db;text-decoration:none;vertical-align:middle}
 .release-tag[hidden]{display:none}
-.stable-download{pointer-events:auto;margin:0 0 11px}
-.release-checksum{pointer-events:auto;max-width:100%;margin:0 0 12px;font-size:12px}
-.release-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
-.release-badges span{border:1px solid currentColor;border-radius:4px;padding:2px 6px}
-.release-checksum a{color:inherit;text-decoration:underline}
-.release-checksum code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:text}
-.release-checksum button{margin-inline-start:.5em;color:inherit;background:none;border:1px solid currentColor;border-radius:4px;padding:2px 6px;cursor:pointer}
+.stable-download{pointer-events:auto;margin:0 0 4px}
+.release-verification{pointer-events:auto;margin:0 0 10px}
+#hero .release-verification{position:relative}
+#hero .release-verification__panel{position:absolute;bottom:calc(100% + 5px);left:0;max-width:calc(100vw - 48px);z-index:1;box-shadow:0 8px 30px #100b1980}
 button.release-tag{pointer-events:auto;cursor:pointer;margin:0 0 11px}
 button.release-tag:hover,button.release-tag:focus-visible{border-color:#ffe3b8;background:#3e2c3f}
 .release-light{width:6px;height:6px;border-radius:50%;background:#ffe2ac;box-shadow:0 0 9px #edc595a8;animation:release-glow 3.8s ease-in-out infinite}
@@ -1833,26 +1831,32 @@ if (release) {
     link.querySelector('[data-release-label]').textContent = release.label;
     link.previousElementSibling.hidden = true;
     link.hidden = false;
-    const row = document.createElement('div');
-    row.className = 'release-checksum';
-    const badges = document.createElement('div');
-    badges.className = 'release-badges';
-    const notarized = badges.appendChild(document.createElement('span'));
+    const row = document.createElement('details');
+    row.className = 'release-verification';
+    const summary = row.appendChild(document.createElement('summary'));
+    const notarized = summary.appendChild(document.createElement('span'));
+    const hint = summary.appendChild(document.createElement('span'));
+    hint.className = 'release-verification__hint';
+    const panel = row.appendChild(document.createElement('div'));
+    panel.className = 'release-verification__panel';
+    const scan = panel.appendChild(document.createElement('div'));
+    scan.className = 'release-verification__scan';
     const root = document.documentElement;
     const labels = () => verificationLabels[root.lang] ?? verificationLabels.en;
-    const localizeBadge = () => { notarized.textContent = labels().notarized; };
+    const localizeBadge = () => {
+      notarized.textContent = labels().notarized;
+      hint.textContent = labels().details;
+    };
     localizeBadge();
     new MutationObserver(localizeBadge).observe(root, { attributeFilter: ['lang'] });
-    row.append(badges);
     link.after(row);
     void scanReport.then(report => {
       if (!report) return;
-      const badge = badges.appendChild(document.createElement('span'));
-      badge.title = report.generatedAt;
+      scan.title = report.generatedAt;
       const caption = document.createTextNode('');
       const reportLink = document.createElement('a');
       reportLink.href = report.url;
-      badge.append(caption, reportLink);
+      scan.append(caption, reportLink);
       const localizeScan = () => {
         caption.textContent = labels().scan + ' · ';
         reportLink.textContent = labels().report;
@@ -1885,8 +1889,11 @@ if (release) {
           status.textContent = ' ' + labels().failed;
         }
       });
-      checksum.append('SHA-256 ', hash, button, ' ', file, status);
-      row.append(checksum);
+      const actions = document.createElement('div');
+      actions.className = 'release-verification__actions';
+      actions.append(button, file, status);
+      checksum.append('SHA-256', hash, actions);
+      panel.append(checksum);
     }
   }
 }

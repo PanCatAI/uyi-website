@@ -31,32 +31,39 @@ export function MacDownloadButton() {
         {release ? t.downloadMacButton + ' · ' + release.label : t.waitlistButton}
       </a>
       {release && (
-        <div className="min-w-0 w-full text-xs text-muted-foreground">
-          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="rounded border px-2 py-1">{labels.notarized}</span>
-            {scan && (
-              <span className="rounded border px-2 py-1" title={scan.generatedAt}>
-                {labels.scan} · <a className="underline" href={scan.url}>{labels.report}</a>
-              </span>
+        <details className="release-verification !mt-2">
+          <summary>
+            <span>{labels.notarized}</span>
+            <span className="release-verification__hint">{labels.details}</span>
+          </summary>
+          <div className="release-verification__panel">
+            <div className="release-verification__scan">
+              {scan && (
+                <span title={scan.generatedAt}>
+                  {labels.scan} · <a href={scan.url}>{labels.report}</a>
+                </span>
+              )}
+            </div>
+            {sha256 && (
+              <div>
+                SHA-256
+                <code>{sha256}</code>
+                <div className="release-verification__actions">
+                  <button type="button" onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(sha256)
+                      setStatus('copied')
+                    } catch {
+                      setStatus('failed')
+                    }
+                  }}>{labels.copy}</button>
+                  <a href={release.url + '.sha256'}>{labels.file}</a>
+                  <span role="status">{status && labels[status]}</span>
+                </div>
+              </div>
             )}
           </div>
-          {sha256 && (
-            <div>
-              SHA-256 <code className="select-text font-mono [overflow-wrap:anywhere]">{sha256}</code>
-              <button type="button" className="ml-2 rounded border px-2 py-1"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(sha256)
-                    setStatus('copied')
-                  } catch {
-                    setStatus('failed')
-                  }
-                }}>{labels.copy}</button>
-              <a className="ml-2 underline" href={release.url + '.sha256'}>{labels.file}</a>
-              <span role="status">{status && ' ' + labels[status]}</span>
-            </div>
-          )}
-        </div>
+        </details>
       )}
     </>
   )
