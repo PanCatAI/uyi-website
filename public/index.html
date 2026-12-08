@@ -381,7 +381,8 @@ nav.community.inside{border-top:1px solid var(--line);padding-top:16px;margin:16
 .release-tag[hidden]{display:none}
 .stable-download{pointer-events:auto;margin:0 0 4px}
 .release-verification{pointer-events:auto;margin:0 0 10px}
-#hero .release-verification{position:relative}
+.release-download{position:relative}
+@media(max-width:700px){.stable-download{flex-wrap:wrap;gap:4px 8px;font-size:13px}.stable-download [data-release-label]{white-space:nowrap}}
 #hero .release-verification__panel{position:absolute;bottom:calc(100% + 5px);left:0;max-width:calc(100vw - 48px);z-index:1;box-shadow:0 8px 30px #100b1980}
 button.release-tag{pointer-events:auto;cursor:pointer;margin:0 0 11px}
 button.release-tag:hover,button.release-tag:focus-visible{border-color:#ffe3b8;background:#3e2c3f}
@@ -1849,7 +1850,10 @@ if (release) {
     };
     localizeBadge();
     new MutationObserver(localizeBadge).observe(root, { attributeFilter: ['lang'] });
-    link.after(row);
+    const group = document.createElement('div');
+    group.className = 'release-download';
+    link.before(group);
+    group.append(link, row);
     void scanReport.then(report => {
       if (!report) return;
       scan.title = report.generatedAt;
