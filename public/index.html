@@ -380,6 +380,9 @@ nav.community.inside{border-top:1px solid var(--line);padding-top:16px;margin:16
 .release-tag[hidden]{display:none}
 .stable-download{pointer-events:auto;margin:0 0 11px}
 .release-checksum{pointer-events:auto;max-width:100%;margin:0 0 12px;font-size:12px}
+.release-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+.release-badges span{border:1px solid currentColor;border-radius:4px;padding:2px 6px}
+.release-checksum a{color:inherit;text-decoration:underline}
 .release-checksum code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:text}
 .release-checksum button{margin-inline-start:.5em;color:inherit;background:none;border:1px solid currentColor;border-radius:4px;padding:2px 6px;cursor:pointer}
 button.release-tag{pointer-events:auto;cursor:pointer;margin:0 0 11px}
@@ -1821,27 +1824,55 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReactio
 })();
 </script>
 <script type="module">
-import { checksumCopyLabels, loadStableRelease } from '/stable-release.js';
+import { loadStableRelease, loadStableScanReport, verificationLabels } from '/stable-release.js';
 const release = await loadStableRelease();
 if (release) {
+  const scanReport = loadStableScanReport(release);
   for (const link of document.querySelectorAll('.stable-download')) {
     link.href = release.url;
     link.querySelector('[data-release-label]').textContent = release.label;
     link.previousElementSibling.hidden = true;
     link.hidden = false;
+    const row = document.createElement('div');
+    row.className = 'release-checksum';
+    const badges = document.createElement('div');
+    badges.className = 'release-badges';
+    const notarized = badges.appendChild(document.createElement('span'));
+    const root = document.documentElement;
+    const labels = () => verificationLabels[root.lang] ?? verificationLabels.en;
+    const localizeBadge = () => { notarized.textContent = labels().notarized; };
+    localizeBadge();
+    new MutationObserver(localizeBadge).observe(root, { attributeFilter: ['lang'] });
+    row.append(badges);
+    link.after(row);
+    void scanReport.then(report => {
+      if (!report) return;
+      const badge = badges.appendChild(document.createElement('span'));
+      badge.title = report.generatedAt;
+      const caption = document.createTextNode('');
+      const reportLink = document.createElement('a');
+      reportLink.href = report.url;
+      badge.append(caption, reportLink);
+      const localizeScan = () => {
+        caption.textContent = labels().scan + ' · ';
+        reportLink.textContent = labels().report;
+      };
+      localizeScan();
+      new MutationObserver(localizeScan).observe(root, { attributeFilter: ['lang'] });
+    });
     if (release.sha256) {
-      const row = document.createElement('div');
-      row.className = 'release-checksum';
+      const checksum = document.createElement('div');
       const hash = document.createElement('code');
       hash.textContent = release.sha256;
       const button = document.createElement('button');
       button.type = 'button';
       const status = document.createElement('span');
       status.setAttribute('role', 'status');
-      const root = document.documentElement;
-      const labels = () => checksumCopyLabels[root.lang] ?? checksumCopyLabels.en;
+      const file = document.createElement('a');
+      file.href = release.url + '.sha256';
       const localize = () => {
         button.textContent = labels().copy;
+        file.textContent = labels().file;
         status.textContent = '';
       };
       localize();
@@ -1854,8 +1885,8 @@ if (release) {
           status.textContent = ' ' + labels().failed;
         }
       });
-      row.append('SHA-256 ', hash, button, status);
-      link.after(row);
+      checksum.append('SHA-256 ', hash, button, ' ', file, status);
+      row.append(checksum);
     }
   }
 }
