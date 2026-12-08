@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja" data-l="ja">
 <head>
+<link rel="stylesheet" href="/assets/release-verification.css">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
@@ -378,7 +379,11 @@ nav.community.inside{border-top:1px solid var(--line);padding-top:16px;margin:16
 /* The preview is playable now. The release light refers to the Mac app. */
 .release-tag{display:inline-flex;align-items:center;gap:9px;border:1px solid #f6d8b58c;background:linear-gradient(110deg,#261c28ed,#261e38e8);border-radius:6px;padding:7px 11px;min-height:32px;line-height:1;color:#fff1db;text-decoration:none;vertical-align:middle}
 .release-tag[hidden]{display:none}
-.stable-download{pointer-events:auto;margin:0 0 11px}
+.stable-download{pointer-events:auto;margin:0 0 4px}
+.release-verification{pointer-events:auto;margin:0 0 10px}
+.release-download{position:relative}
+@media(max-width:700px){.stable-download{flex-wrap:wrap;gap:4px 8px;font-size:13px}.stable-download [data-release-label]{white-space:nowrap}}
+#hero .release-verification__panel{position:absolute;bottom:calc(100% + 5px);left:0;max-width:calc(100vw - 48px);z-index:1;box-shadow:0 8px 30px #100b1980}
 button.release-tag{pointer-events:auto;cursor:pointer;margin:0 0 11px}
 button.release-tag:hover,button.release-tag:focus-visible{border-color:#ffe3b8;background:#3e2c3f}
 .release-light{width:6px;height:6px;border-radius:50%;background:#ffe2ac;box-shadow:0 0 9px #edc595a8;animation:release-glow 3.8s ease-in-out infinite}
@@ -1818,14 +1823,82 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReactio
 })();
 </script>
 <script type="module">
-import { loadStableRelease } from '/stable-release.js';
+import { loadStableRelease, loadStableScanReport, verificationLabels } from '/stable-release.js';
 const release = await loadStableRelease();
 if (release) {
+  const scanReport = loadStableScanReport(release);
   for (const link of document.querySelectorAll('.stable-download')) {
     link.href = release.url;
     link.querySelector('[data-release-label]').textContent = release.label;
     link.previousElementSibling.hidden = true;
     link.hidden = false;
+    const row = document.createElement('details');
+    row.className = 'release-verification';
+    const summary = row.appendChild(document.createElement('summary'));
+    const notarized = summary.appendChild(document.createElement('span'));
+    const hint = summary.appendChild(document.createElement('span'));
+    hint.className = 'release-verification__hint';
+    const panel = row.appendChild(document.createElement('div'));
+    panel.className = 'release-verification__panel';
+    const scan = panel.appendChild(document.createElement('div'));
+    scan.className = 'release-verification__scan';
+    const root = document.documentElement;
+    const labels = () => verificationLabels[root.lang] ?? verificationLabels.en;
+    const localizeBadge = () => {
+      notarized.textContent = labels().notarized;
+      hint.textContent = labels().details;
+    };
+    localizeBadge();
+    new MutationObserver(localizeBadge).observe(root, { attributeFilter: ['lang'] });
+    const group = document.createElement('div');
+    group.className = 'release-download';
+    link.before(group);
+    group.append(link, row);
+    void scanReport.then(report => {
+      if (!report) return;
+      scan.title = report.generatedAt;
+      const caption = document.createTextNode('');
+      const reportLink = document.createElement('a');
+      reportLink.href = report.url;
+      scan.append(caption, reportLink);
+      const localizeScan = () => {
+        caption.textContent = labels().scan + ' · ';
+        reportLink.textContent = labels().report;
+      };
+      localizeScan();
+      new MutationObserver(localizeScan).observe(root, { attributeFilter: ['lang'] });
+    });
+    if (release.sha256) {
+      const checksum = document.createElement('div');
+      const hash = document.createElement('code');
+      hash.textContent = release.sha256;
+      const button = document.createElement('button');
+      button.type = 'button';
+      const status = document.createElement('span');
+      status.setAttribute('role', 'status');
+      const file = document.createElement('a');
+      file.href = release.url + '.sha256';
+      const localize = () => {
+        button.textContent = labels().copy;
+        file.textContent = labels().file;
+        status.textContent = '';
+      };
+      localize();
+      new MutationObserver(localize).observe(root, { attributeFilter: ['lang'] });
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(release.sha256);
+          status.textContent = ' ' + labels().copied;
+        } catch {
+          status.textContent = ' ' + labels().failed;
+        }
+      });
+      const actions = document.createElement('div');
+      actions.className = 'release-verification__actions';
+      actions.append(button, file, status);
+      checksum.append('SHA-256', hash, actions);
+      panel.append(checksum);
+    }
   }
 }
 </script>
