@@ -26,9 +26,53 @@ function redirect(location, cookies = []) {
   cookies.forEach(value => result.append('Set-Cookie', value));
   return new Response(null, { status: 303, headers: result });
 }
+const studioOrigins = ['http://127.0.0.1:18787', 'https://api-staging.uyi.live/creator-studio'];
+const fileTypes = {
+  'plan.png': 'image/png', 'perspective.png': 'image/png',
+  'scene.glb': 'model/gltf-binary', 'scene.blend': 'application/octet-stream',
+  'verification.json': 'application/json', 'layout.json': 'application/json',
+};
+
+// Forward only the existing portal session. No key reveal, caller-supplied URL or owner ID.
+async function studioRead(request, origin, route) {
+  const match = /^studio\/artifacts\/([0-9a-f]{32})\/([a-z]+\.[a-z]+)$/.exec(route);
+  if (route !== 'studio/jobs' && !(match && Object.hasOwn(fileTypes, match[2]))) return error('not_found', 404);
+  if (request.method !== 'GET') return error('method_not_allowed', 405);
+  const token = readCookie(request, access);
+  if (!token) return error('unauthorized', 401);
+  if (request.headers.get('X-UYi-Studio') !== '1') return error('forbidden', 403);
+  const path = match ? '/artifacts/' + match[1] + '/' + match[2] : '/jobs';
+  const result = await fetch(origin + '/portal' + path, {
+    method: 'GET', headers: new Headers({ Authorization: 'Bearer ' + token }),
+    redirect: 'manual', cache: 'no-store',
+  });
+  if (result.status !== 200) {
+    const status = [401, 403, 404, 429, 503].includes(result.status) ? result.status : 502;
+    return error(status === 401 ? 'unauthorized' : 'studio_unavailable', status);
+  }
+  const h = headers();
+  h.set('Cache-Control', 'private, no-store');
+  h.set('Content-Type', match ? fileTypes[match[2]] : 'application/json');
+  if (match) {
+    h.set('Content-Disposition', 'attachment; filename="' + match[2] + '"');
+    return new Response(result.body, { headers: h });
+  }
+  // Return only fields consumed by the portal, never internal owner IDs or storage paths.
+  const { jobs, storage_bytes, compute_ms } = await result.json();
+  return Response.json({ storage_bytes, compute_ms, jobs: jobs.map(job => {
+    const { job_id, project, created_at, status, base_version, compute_ms, error, artifacts } = job;
+    const files = {};
+    for (const name of Object.keys(fileTypes)) {
+      if (artifacts[name]) files[name] = { bytes: artifacts[name].bytes, sha256: artifacts[name].sha256 };
+    }
+    return { job_id, project, created_at, status, base_version, compute_ms, error, artifacts: files };
+  }) }, { headers: h });
+}
 async function handle({ request, env }) {
   const url = new URL(request.url);
   const route = url.pathname.slice('/api/creator/'.length);
+  const studio = env.UYI_API_ORIGIN === 'https://api-staging.uyi.live' && studioOrigins.includes(env.CREATOR_STUDIO_ORIGIN);
+  if (studio && route.startsWith('studio/')) return studioRead(request, env.CREATOR_STUDIO_ORIGIN, route);
   if (!Object.hasOwn(routes, route)) return error('not_found', 404);
   if (!routes[route].includes(request.method)) return error('method_not_allowed', 405);
   if (!['GET','HEAD'].includes(request.method) && request.headers.get('Origin') !== url.origin) return error('invalid_origin', 403);
@@ -85,6 +129,7 @@ async function handle({ request, env }) {
   if (result.status === 401) h.append('Set-Cookie', cookie(access, '', 0));
   // Return the active environment's public API origin for SDK setup examples.
   h.set('X-UYi-API-Origin', origin.origin);
+  if (studio && route === 'account' && result.ok) h.set('X-UYi-Studio', '1');
   return new Response(result.body, { status: result.status, headers: h });
 }
 export async function onRequest(context) {

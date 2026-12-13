@@ -122,6 +122,14 @@ Pages runtime configuration on project `uyi-space`:
 
 Tests: `npm test` runs both the Pages Function unit tests (`test/*.test.mjs`, including `test/auth-proxy.test.mjs`) and the `apps/login` Vitest + Testing Library suite (`apps/login/src/test/login.test.tsx`).
 
+### Creator Studio preview
+
+The Creator Portal adds a read-only project section for an active grant when `UYI_API_ORIGIN` is exactly `https://api-staging.uyi.live` and `CREATOR_STUDIO_ORIGIN` is explicitly set. The allowlist contains `http://127.0.0.1:18787` for a local staging port-forward and `https://api-staging.uyi.live/creator-studio` for a future staging gateway. Leave this setting unset on Pages until that gateway is available. Production stays disabled.
+
+The browser requests `GET /api/creator/studio/jobs` or `GET /api/creator/studio/artifacts/{job_id}/{filename}` with `X-UYi-Studio: 1`. Only the BFF forwards the existing HttpOnly login session to Creator Cloud at `/portal/jobs` or `/portal/artifacts/{job_id}/{filename}`. It does not fetch a Creator Key. Jobs include version lineage and actual processing time. Aggregate storage counts each file digest once. Both PNG previews and downloads must match the recorded SHA-256 and byte count before use.
+
+Run `npm --prefix apps/login ci && npm test && npm --prefix apps/login run build` locally. For a read-only staging check, forward `service/creator-cloud` in the staging namespace to `127.0.0.1:18787` (remote port 8787). Use two isolated staging accounts with active grants and at least two successful revisions under the first. Run `node test/creator-studio-staging.mjs "$OWNER_SESSION_FILE" "$OTHER_SESSION_FILE" "$PROJECT"` with paths to temporary login token files. The command exercises the local Pages handler against staging and never prints or persists login tokens.
+
 
 ### Weekly feedback v2 (2026-12-03)
 
