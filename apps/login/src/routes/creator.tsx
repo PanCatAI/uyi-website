@@ -5,6 +5,7 @@ import { ArrowUpRight, Copy, KeyRound, Terminal } from 'lucide-react'
 import { copy, curlExample, integrations, visibleProviders, type CreatorAccount, type Provider } from '@/lib/creator'
 import { useI18n } from '@/lib/i18n'
 import { ProviderBalances } from '@/components/ProviderBalances'
+import { StudioPanel } from '@/components/StudioPanel'
 import '@/creator.css'
 
 export const Route = createFileRoute('/creator')({ component: CreatorPortal })
@@ -15,7 +16,8 @@ async function loadAccount() {
   if (!response.ok) throw new Error('unavailable')
   const origin = response.headers.get('X-UYi-API-Origin')
   if (!origin || new URL(origin).protocol !== 'https:') throw new Error('unavailable')
-  return { status: 200, account: await response.json() as CreatorAccount, origin }
+  const studio = origin === 'https://api-staging.uyi.live' && response.headers.get('X-UYi-Studio') === '1'
+  return { status: 200, account: await response.json() as CreatorAccount, origin, studio }
 }
 
 export function CreatorPortal() {
@@ -94,6 +96,7 @@ export function CreatorPortal() {
           <form action="/api/creator/start" method="post"><button type="submit" className="cp-primary">{t.signin} <ArrowUpRight size={17}/></button></form></section>
         : status === 403 ? <section className="cp-panel"><p>{t.noGrant}</p>{button(t.refresh, () => void info.refetch())}</section>
         : account && <>
+          {info.data?.studio && account.hasKey && <StudioPanel key={account.keyId} keyId={account.keyId} />}
           <div className="cp-grid">
             <section className="cp-panel cp-key"><header><KeyRound size={20}/><h2>API Key</h2><span className={'cp-badge ' + (account.hasKey ? 'active' : '')}>{account.hasKey ? t.active : t.empty}</span></header>
               {secret ? <><label className="cp-hint" htmlFor="issued-secret">{t.once}</label><textarea id="issued-secret" readOnly spellCheck={false} value={secret} onFocus={e => e.target.select()}/>
